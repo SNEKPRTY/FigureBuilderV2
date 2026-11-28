@@ -1,7 +1,7 @@
-- Task: plan audit, cycle 1, of `docs/superpowers/specs/2026-11-28-look-test-2-design.md` (pull request 10).
-- Last commit: d9202f8 (the branch head when the audit started; the spec there is byte-identical to 059b13e).
-- Next step: the plan's writer fixes the 10 Important findings; this auditor rechecks only those fixes.
-- Open decisions: none for the owner. Every fix below is the builder's call.
+- Task: plan audit, cycle 1, of `docs/superpowers/specs/2026-11-28-look-test-2-design.md` (pull request 10), and its recheck.
+- Last commit: fc77c0f (the fix commit rechecked; branch head 5aa93f1 adds live state only).
+- Next step: none for this auditor; the recheck passed.
+- Open decisions: none for the owner.
 
 # Look test 2, plan audit, cycle 1
 
@@ -61,3 +61,27 @@ UNIT: S3; choice 5; section 1 Spend. TAG: Important. REQUIREMENT: CLAUDE.md, "A 
 - N5. F2 "Turned to the Angle direction" in the Face view: name the yaw (35 degrees, the Angle shot's).
 - N6. Section 8: add the owner's rule of 2026-11-28 (now in `owner-rules.md` at d9202f8) that each unit's thread is resolved as soon as its work is complete.
 - N7. Unit 3: `build:body` must keep writing `body.splats` and `body.skeleton.json` until unit 8, so the default screen and its 12 pictures do not move. Say so in its row.
+
+## Recheck of the fixes
+
+**fc77c0f PASS**
+
+Read only the fix diff, `65e96cc..fc77c0f` (the spec and `queue.md`); `5aa93f1` above it touches the live state file only.
+
+| Finding | Fix checked | Result |
+|---|---|---|
+| I1 | The six hashes in 2.1 equal this audit's `sha256sum` of `look-test-2/inputs/` | Fixed |
+| I2 | Unit 1 keeps its code in `scripts/sheet.ts` and tests in `tests/scripts/`, touching no `src/` folder, so `layerOf` never sees a new folder; unit 3 adds the `author` layer and narrows "the app never imports convert"; A4 allows `tests/author/`; unit 6 moves the code into `src/author/` | Fixed (a different fix from the one suggested, and sound: `tests/architecture.test.ts` scans `src/` only) |
+| I3 | Unit 3 owns the `apose` entry in `poses.ts`; unit 6 waits on 5 for `?zoom=` and sets each view's turn through the test hook (`View.turn` exists in `src/render/renderer.ts` at `1888d29`); graph and queue agree | Fixed |
+| I4 | Unit 2 makes `rampTable(materials)` a 64-row texture with a unit test; unit 3 waits on 2 and owns `renderer.ts` for a loaded character's materials; queue updated | Fixed |
+| I5 | Unit 4 owns `src/model/splats.ts` (version 2) and its test; unit 3 owns `support/mask.ts` and `tests/journeys/bodies.test.ts`; unit 4 adds part meshes after 3 merges | Fixed |
+| I6 | Fixtures in `tests/fixtures/characters/{parts-test,face-test}/`, one per unit, served by the journey with `page.route`, never read by `build:body` | Fixed |
+| I7 | Face with Both pulls back to 40 to 60 art pixels a head: about 228 wide in all, inside 240; Sc2, F2 and 5.6 agree | Fixed |
+| I8 | Step names per length 3 to 6, 3 steps with middle as base, L1's floor only where a material has a middle of its own, unit test named | Fixed |
+| I9 | All 23 of look test 1's criteria named (13 kept, 10 replaced); L3 has the ground window; L6 has `docs/reference/owner-reference-frame0.png` (on `main`) and the KOF links | Fixed |
+| I10 | fal cost is pictures times the listed price with source and date; Claude cost from token counts; `spend.json` with a cap test, owned by unit 1 then unit 6 | Fixed |
+| N1 to N7 | Each applied as written | Fixed |
+
+New Nit, not blocking:
+
+- N8. Sc2 still says that with "Both", in every view, both characters are whole inside the plate, but the Face view shows heads only. Say that in the Face view the two heads, not the bodies, are whole inside the plate. Unit 8 can make this one-line change when it writes the Sc2 journey.
