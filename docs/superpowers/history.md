@@ -37,6 +37,9 @@
   - Outline colour (owner, 2026-11-28 19:35 UTC): a line takes the dark end of the ramp of the material it is drawn on.
   - Test screen colours (owner, 2026-11-28 19:40 UTC, replacing plain cream and ink chosen at 19:35): Wada combination 321 from Volume 1 (Sulpher Yellow, Salvia Blue, Light Brown Drab, Deep Slate Olive), from mattdesl/dictionary-of-colour-combinations at `c142bd0`, on the look test screen only. Volume 2 is not readable online; the Volume 2 rule stands everywhere else.
   - Ported: only Spark's covariance projection, with its MIT notice; the rest is written fresh.
+- Look test 2 (2026-11-28, spec `docs/superpowers/specs/2026-11-28-look-test-2-design.md`, unit 1):
+  - Sheet model, chosen by test of four: `blackforestlabs/flux-3/edit-image` (`docs/reference/look-test-2/model-test/README.md`).
+  - Sheets approved by the owner on decision cards: the man, sheet C of 3 (2026-11-28 22:58 UTC); the woman, sheet B of 3 (2026-11-28 22:59 UTC). Committed as `docs/reference/look-test-2/man-sheet.png` and `woman-sheet.png` with their records.
 
 ## Standing permissions
 

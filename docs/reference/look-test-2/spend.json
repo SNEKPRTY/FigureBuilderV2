@@ -1,0 +1,63 @@
+{
+  "capUsd": 10,
+  "runs": [
+    {
+      "at": "2026-11-28T22:49:25.214Z",
+      "character": "man",
+      "model": "blackforestlabs/flux-3/edit-image",
+      "pictures": 1,
+      "price": 0.048,
+      "priceSource": "https://api.fal.ai/v1/models/pricing?endpoint_id=blackforestlabs/flux-3/edit-image",
+      "usd": 0.048,
+      "purpose": "model test"
+    },
+    {
+      "at": "2026-11-28T22:48:57.452Z",
+      "character": "man",
+      "model": "fal-ai/kling-image/o1",
+      "pictures": 1,
+      "price": 0.028,
+      "priceSource": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/kling-image/o1",
+      "usd": 0.028,
+      "purpose": "model test"
+    },
+    {
+      "at": "2026-11-28T22:48:27.387Z",
+      "character": "man",
+      "model": "fal-ai/nano-banana-2/edit",
+      "pictures": 1,
+      "price": 0.08,
+      "priceSource": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/nano-banana-2/edit",
+      "usd": 0.08,
+      "purpose": "model test"
+    },
+    {
+      "at": "2026-11-28T22:48:36.537Z",
+      "character": "man",
+      "model": "fal-ai/nano-banana-pro/edit",
+      "pictures": 1,
+      "price": 0.15,
+      "priceSource": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/nano-banana-pro/edit",
+      "usd": 0.15,
+      "purpose": "model test"
+    },
+    {
+      "at": "2026-11-28T22:51:17.164Z",
+      "character": "man",
+      "model": "blackforestlabs/flux-3/edit-image",
+      "pictures": 3,
+      "price": 0.048,
+      "priceSource": "https://api.fal.ai/v1/models/pricing?endpoint_id=blackforestlabs/flux-3/edit-image",
+      "usd": 0.14400000000000002
+    },
+    {
+      "at": "2026-11-28T22:53:01.898Z",
+      "character": "woman",
+      "model": "blackforestlabs/flux-3/edit-image",
+      "pictures": 3,
+      "price": 0.048,
+      "priceSource": "https://api.fal.ai/v1/models/pricing?endpoint_id=blackforestlabs/flux-3/edit-image",
+      "usd": 0.14400000000000002
+    }
+  ]
+}

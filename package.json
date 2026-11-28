@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "oxlint",
-    "check": "tsc --noEmit -p tsconfig.json"
+    "check": "tsc --noEmit -p tsconfig.json",
+    "sheet": "bun scripts/sheet.ts"
   },
   "dependencies": {
     "react": "19.3.1",
