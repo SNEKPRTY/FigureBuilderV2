@@ -1,0 +1,5 @@
+name = "figurebuilder"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+# Account id is not a secret; the API token is (GitHub secret CLOUDFLARE_API_TOKEN).
+# account_id is passed to wrangler through CLOUDFLARE_ACCOUNT_ID in CI.

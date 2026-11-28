@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  push:
+    branches: [main]
+  merge_group:
+
+# A newer push to a pull request cancels its older run; a run on main is never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # Decides from the diff which checks apply. Docs-only changes skip code checks but never the gate.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(git diff --name-only "$BASE" HEAD)
+          echo "$files"
+          # Rules files are .md but their length test must run (CLAUDE.md, REVIEW.md, .claude/**).
+          if echo "$files" | grep -qvE '\.md$' || echo "$files" | grep -qE '^(CLAUDE\.md|REVIEW\.md|\.claude/)'; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
+
+  commit-authors:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: node scripts/commit-authors.mjs
+
+  lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: bun lint
+
+  typecheck:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: bun check
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # No retries anywhere: a test that needs one has a bug (release skill, Making CI fast).
+      - run: bun test --bail
+      - run: bun test ./.claude/hooks/
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist, retention-days: 3 }
+
+  # Each pull request gets its own preview link; main deploys to production. No migrations, no real data on previews.
+  deploy:
+    needs: [build, changes]
+    if: needs.changes.outputs.code == 'true' && github.event_name != 'merge_group' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 9fe4c161976d9ae8456701bade976b50
+      BRANCH: ${{ github.event_name == 'push' && 'main' || github.head_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - name: Deploy to Cloudflare Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::No CLOUDFLARE_API_TOKEN secret: deploy skipped."; exit 0; fi
+          npx wrangler@4.169.0 pages project list | grep -q '\bfigurebuilder\b' || npx wrangler@4.169.0 pages project create figurebuilder --production-branch main
+          npx wrangler@4.169.0 pages deploy dist --project-name figurebuilder --branch "$BRANCH" | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1 || true)
+          if [ -z "$url" ]; then echo "::error::The deploy printed no pages.dev address."; exit 1; fi
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  # The one required check. It passes only when every applicable check ran and passed.
+  gate:
+    if: always()
+    needs: [changes, commit-authors, lint, typecheck, test, build, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
+          EVENT: ${{ github.event_name }}
+          # deploy applies only where its own condition holds: not merge_group, and a push or a same-repo pull request.
+          DEPLOYS: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          echo "$RESULTS" | node -e '
+            const n = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            const code = process.env.CODE === "true", pr = process.env.EVENT === "pull_request", deploys = process.env.DEPLOYS === "true";
+            const must = ["changes", ...(pr ? ["commit-authors"] : []), ...(code ? ["lint", "typecheck", "test", "build"] : []), ...(code && deploys ? ["deploy"] : [])];
+            const bad = must.filter((j) => n[j]?.result !== "success");
+            for (const [j, v] of Object.entries(n)) console.log(j, v.result);
+            if (bad.length) { console.error("Not passed: " + bad.join(", ")); process.exit(1); }'
