@@ -1,4 +1,0 @@
-- Current task: look test spec and plan (docs/superpowers/specs/2026-11-28-look-test-design.md), written; waiting for its plan audit.
-- Last commit: cf9879a, 2026-11-28 19:21 UTC.
-- Next step: a fresh audit session audits the plan; this session fixes what it finds, then deletes this file.
-- Open decisions: none for the owner.

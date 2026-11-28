@@ -3,7 +3,8 @@
 Milestone 1 of the brief (`docs/superpowers/brief.md`, section 13). Staged path. This document is the
 brief for the build: the outcome, the acceptance criteria, the boundaries and the plan.
 
-- Written 2026-11-28 against `main` at `d2ffaed`.
+- Written 2026-11-28 against `main` at `d2ffaed`. Revised the same day after plan audit cycle 1
+  (`docs/superpowers/audits/2026-11-28-look-test-1-plan-audit.md`).
 - Lane of this document: 1. Lane of the build it plans: 2 (`src/render/**`, shared code,
   `package.json`), with one lane 3 pull request first for the CI workflow.
 - Duration estimate for the build: 3 working days of sessions. Overrun point (Settings): 6 days.
@@ -71,9 +72,20 @@ art pixel onto a material's ramp, and draws selective outlines.
 - `src/shaders/splatFragment.glsl`: discards outside the cut-off radius; alpha blending otherwise.
   `SparkRenderer` defaults to `depthWrite: false` and a sort on the CPU. There is no opaque mode.
 
-### 2.4 `@pixi/3d` at `27e4847` (version 0.1.0, needs `pixi.js` 8.23.0 or later), MIT
+### 2.4 `@pixi/3d`, MIT. Pinned: npm `@pixi/3d@0.1.0` (needs `pixi.js` 8.23.0 or later)
 
-The brief (section 4.5) left five things to establish. Read from source:
+Two builds were read, and they are not the same. The source was read at commit `27e4847`, which
+npm carries as the pre-release `0.1.0-dev.27e4847` (2026-11-27). The build pins the release,
+`0.1.0` (2026-11-12, npm's `latest`). The file paths in the table are the source's, at `27e4847`.
+Every row was then checked again in the `0.1.0` tarball: its type files export `Geometry3D`,
+`ShaderBit`, `SceneOutput`, `PostEffect`, `FullscreenPass`, `View3D`, `Camera3D` with
+`orthographicSize`, and `alphaMode`; its bundled guide (`skills/pixijs-3d/references/`) states the
+slot names, that `afterTransform` may rebuild `gl_Position`, the two-language rule for bits, and
+that a `'mask'` cut-out or a bit that moves vertices "still casts the whole undisplaced shadow".
+What the tarball's minified code cannot show by reading (the order of slots around skinning, the
+filtering of post-pass inputs) is what the spike in unit 2 settles on `0.1.0` itself.
+
+The brief (section 4.5) left five things to establish:
 
 | Question | Answer | Where |
 |---|---|---|
@@ -90,14 +102,20 @@ Three limits found there, each with a plan in section 5:
 - A shader bit holds its code twice, GLSL and WGSL. A bit that lacks one "runs none of its code
   on that renderer, and you get no error".
 - Post-pass inputs are sampled with linear filtering (`FullscreenPass`).
-- `examples/implementation-status.md` lists open engine bugs: shadows ignore `alphaMode: 'mask'`
+- `examples/implementation-status.md` (dev build; the `0.1.0` guide says the same) lists open engine bugs: shadows ignore `alphaMode: 'mask'`
   (cut-outs cast solid quads), and a custom shadow shader cannot read the material's fields.
 
-### 2.5 `@pmndrs/klipp` at `c55d9c6` (version 0.20.0), MIT
+### 2.5 `@pmndrs/klipp`, MIT. Pinned: npm `@pmndrs/klipp@0.19.0`
 
-The core has no renderer in it. `klipp.shot` carries `position`, `quaternion`, `fov` and
-`orthographicSize` (`src/core/cameraState.ts`), which answers the brief's open question. There is
-no PixiJS adapter, so a small one is written here.
+The source was read at commit `c55d9c6`, which npm carries only as the canary
+`0.20.0-canary-c55d9c68-20261125`. The build pins the release, `0.19.0` (npm's `latest`), and the
+facts here were checked again in its tarball. The core entry (`.`) has no renderer in it and never
+imports `three`: `three`, `react` and `vue` are optional peers used only by the `./three`,
+`./react` and `./tres` entries. Its `CameraState` carries `position`, `quaternion`, `fov`,
+`orthographicSize`, `near` and `far` (`dist/core/cameraState.d.ts`), which answers the brief's open
+question. Pointer orbit, `KlippControls`, is in the core (`dist/core/controls/`), wired to the page
+by the `./dom` entry, which also imports no `three`. There is no PixiJS adapter, so a small one is
+written here.
 
 ### 2.6 Base mesh: MakeHuman, read from makehumancommunity/mpfb2 at `d9648f3`
 
@@ -122,6 +140,37 @@ These are plain files. A script can read them with no Blender and no person.
 `EXT_color_buffer_float` (measured). So the look test can be driven and its pixels read in a cloud
 container and in CI.
 
+### 2.8 The KOF XIII references (brief, section 4.1)
+
+All five were fetched on 2026-11-28. The pictures in them could not be read by a program, only
+their text and captions; what only a picture shows is left to the owner's eye (AC23).
+
+- **Sato, "Notes on Observing Pixel Art in KOF XIII"** (machine translation of the Japanese).
+  Outlines "are mainly used on the shadow side and tend to be omitted on the light source side.
+  However, overlapping objects may be emphasized with outlines even on the light source side."
+  Colours: "For each color, 6 colors + 1 color for outlines", about 64 in all, and the count may
+  go down but not up. "Base colors and shadow colors are clearly separated, like in anime-style
+  art", with "basically no" second shadow; a thin in-between colour sits between base and shadow,
+  mostly on skin. Shadows cast by arms "do not seem to have anti-aliasing". The standing height is
+  "approximately 220px", head top to back foot. It does not say which side of an edge an outline's
+  colour comes from, only that each colour family has one outline colour.
+- **4Gamer interview.** Each character has a posing-only 3D model; it is posed, lit and output as
+  a 2D frame, then drawn over. The 3D light is diffuse toon shading only; highlights are placed by
+  hand. At run time the sprites are not lit: colour changes are "programmatic colour operations".
+- **PlayStation Blog, Kei Yamamoto.** "We posed them, added lighting, and then outputted them as
+  2D frames", then added "hand-drawn (dot-pixel) illustration-like expressions and shadows".
+- **SNK gallery.** "Subtle color variation to reflect background tones": the sprite's colours
+  shift with the stage. No technical detail.
+- **Kikuchi 2013, page 4.** A KOF XIII standing sprite is 128 x 227 pixels, shown at twice its
+  size on screen; a KOF 2002 one is 59 x 103.
+
+What the passes take from them: outlines on the shadow side, thinned or dropped on the lit side,
+kept where parts overlap (5.5 step 4); one hard base and shadow split with no blending and no
+anti-aliasing, cast shadows included (5.5 steps 1 and 2, AC9); a diffuse-only key light (5.5 step
+2); at most 6 steps on a ramp, with the outline colour belonging to the ramp (5.2 step 5, AC12);
+220 art pixels standing (5.6). Hand-placed highlights and stage tints are later milestones
+(section 7).
+
 ## 3. Choices
 
 Each is a choice the brief leaves to the builder (section 15) or asks to be stated (section 4.2.1).
@@ -143,8 +192,8 @@ The coordinator records them in `docs/superpowers/history.md`.
 5. **Renderer backend for the look test:** WebGL2 only, asked for by name. Why: every phone has it,
    CI's browser has it, and the engine silently skips a bit with no WGSL. The WGSL twins are a
    queued item (section 8), not part of this milestone. Easy to change: the passes are the same.
-6. **Splat budget:** 48,000 splats for the body at the default size, a cap of 64,000, plus at
-   most 4,000 for the ground. Section 5.7 has the sum.
+6. **Splat budget:** 48,000 splats for the body at the default size, which is also the largest,
+   a cap of 64,000, plus at most 4,000 for the ground. Section 5.7 has the sum.
 7. **The look test's splat file** is a private build output, not the saved character format.
    `src/format/**` is not touched.
 
@@ -175,20 +224,27 @@ the device matrix: small phone 360 x 640, tablet 768 x 1024, computer 1440 x 900
 - AC3. Weight transfer is right: for 2,000 seeded splats and 3 poses, the splat centre skinned on
   the CPU lies within 0.5% of body height of the source mesh surface skinned the same way.
   *Unit test.*
-- AC4. No holes: in the bind pose, from 6 fixed camera angles at the default size, at least 99.5%
-  of the art pixels inside the source mesh's own silhouette are solid. *Journey, against a mask
-  rasterised from the mesh by the test.*
+- AC4. No holes, and nothing outside: in the bind pose, from 6 fixed camera angles, at each of the
+  3 body sizes, with the ground hidden and outlines off, the solid art pixels are compared with a
+  mask the test rasterises from the reshaped source mesh. (a) At least 99.5% of the pixels of the
+  mask shrunk by one art pixel are solid. (b) Every pixel on the mask's edge has a solid pixel
+  within one art pixel of it, so no edge gap is wider than one pixel. (c) No solid pixel lies
+  more than one art pixel outside the mask. *Journey.* The edge is checked apart from the inside
+  because splats there are edge-on and the 2-of-4 vote drops part-covered pixels: a missing edge
+  pixel is not a hole.
 - AC5. The vendored files carry MakeHuman's licence text, and the file ported from Spark carries
   Spark's MIT notice. *Unit test reads the headers.*
 
 **The picture**
 
 - AC6. One art-pixel grid: the canvas is drawn at art resolution and scaled up by a whole number
-  of device pixels with nearest-neighbour. Every art pixel is one flat colour. *Journey: the
-  canvas backing size times the scale equals the plate's device size, at the 3 sizes and at device
-  pixel ratios 1, 2 and 2.625.*
+  `m` of device pixels with nearest-neighbour. Every art pixel is one flat colour. *Journey, at
+  the 3 device sizes and at device pixel ratios 1, 2 and 2.625: the canvas backing store is 264
+  tall and at most 352 wide; the canvas's `devicePixelContentBoxSize` equals the backing size
+  times `m` exactly, both ways; `m` is a whole number, 1 or more.*
 - AC7. Only ramp colours: every opaque pixel of the canvas is exactly one of the ramp colours in
-  use, in every pose, view and light direction the screen offers, with outlines on and off.
+  use, in every pose and view the screen offers and at each of the light's 8 stops (5.5), with
+  outlines on and off.
   *Journey: set of canvas colours is a subset of the ramp table.*
 - AC8. Only DUEL: every ramp colour is one of the 256 DUEL colours. *Unit test against the
   vendored palette.*
@@ -196,31 +252,42 @@ the device matrix: small phone 360 x 640, tablet 768 x 1024, computer 1440 x 900
 - AC10. Banded light: turning the key light changes which ramp step pixels take. With the light
   in front, lit steps cover more pixels than with the light behind. *Journey: step histogram at
   two light directions.*
-- AC11. Cast shadow: with the arm raised between the light and the torso, torso pixels in the
-  arm's shadow are at least one ramp step darker than with the shadow off, and there is a shadow
-  region on the ground. *Journey: compare a fixed window of pixels with shadow on and off.*
+- AC11. Cast shadow: in the test pose `guard` (5.8), front view, light at the upper-left stop, the
+  raised arm is between the light and the torso. Torso pixels in the arm's shadow are at least one
+  ramp step darker than with the shadow off, and there is a shadow region on the ground.
+  *Journey: compare two fixed windows of pixels, one on the torso and one on the ground, with
+  shadow on and off. The windows' places are constants in the test, set from the pose.*
 - AC12. Outlines are ramp-coloured: every outline pixel is the darkest step, or one step darker
-  than the pixel's shaded step, of its own material's ramp. No outline pixel is black unless black
-  is on that ramp. *Journey: the outline mask comes from a debug view; colours checked against the
-  ramp table.*
-- AC13. Outlines are selective: on the silhouette, the side facing the key light has fewer outline
-  pixels than the side facing away, and where the forearm crosses the torso there are outline
-  pixels along the overlap. *Journey: counts in fixed windows.*
+  than the pixel's shaded step, of the ramp decision D1 names (section 7): as written here, the
+  ramp of the material the pixel belongs to. No outline pixel is black unless black is on that
+  ramp. *Journey: the outline mask comes from a debug view; colours checked against the ramp
+  table.* If the owner picks the other reading of D1, overlap and material-edge lines are checked
+  against the ramp of the material across the edge instead, and silhouette lines stay as written.
+- AC13. Outlines are selective: in the `guard` pose, front view, light at the upper-left stop, the
+  silhouette's side facing the key light has fewer outline pixels than the side facing away, and
+  where the forearm crosses the torso there are outline pixels along the overlap. *Journey:
+  counts in three fixed windows (lit side, shadowed side, forearm over torso).*
 - AC14. Skinned to a pose: the screen offers 3 poses (arms out, standing, crouching). Each changes
-  the silhouette, and each still passes AC4's hole check at 99% from the front and three-quarter
-  views. *Journey.*
-- AC15. Any angle, any size: dragging turns the body and a size control changes how many art
-  pixels tall it is (110, 220, 330). At 330 the art pixel is the same size on screen as at 220.
-  The default is 220 art pixels tall, within 4 pixels. *Journey.*
-- AC16. Approved pictures: 9 pictures (front, three-quarter and isometric views of the standing
-  pose, at the 3 sizes) are in `tests/golden/look/` and CI compares them exactly. The camera, pose
-  and light are fixed for these shots. *Journey; the pictures wait for the owner on the screens
-  page, as `visual-check` says.*
+  the silhouette, and each passes AC4's three checks, with (a) at 99%, from the front and
+  three-quarter views at the largest size, where a splat covers the most pixels and holes are
+  most likely. *Journey.*
+- AC15. Any angle, any size: dragging turns the body, and so do the arrow keys when the plate has
+  focus. A size control changes how many art pixels tall the standing body is: 110, 165 or 220,
+  each within 4 pixels. The default is 220. The art pixel is the same size on screen at all three.
+  The whole body is inside the plate, with at least 2 art pixels to spare on every side, in every
+  pose, view and size, at the 3 device sizes. *Journey.*
+- AC16. Approved pictures, 12 in all, in `tests/golden/look/`, compared exactly by CI: the plate
+  alone in the front, three-quarter and isometric views of the standing pose at the 3 body sizes
+  (9), and the whole screen at the 3 device sizes (3). The camera, pose and light are fixed for
+  these shots. Every picture is recorded by a CI run, in the same pinned image that compares it,
+  and committed from that run's artifact, never from another machine. *Journey; the pictures wait
+  for the owner on the screens page, as `visual-check` says.*
 
 **The screen**
 
 - AC17. The screen matches the sketch in section 6, at 360 and 1440 wide. No two controls overlap
-  at the 3 sizes. Every control works with the keyboard and shows focus. Every word passes the
+  at the 3 sizes. Every control, the plate included, works with the keyboard alone and shows focus
+  for keyboard focus only. Every word passes the
   drunk-grandma test. All text is English. *Journey for overlap and keyboard; the design round for
   the words.*
 - AC18. States: while the body loads the plate says "Loading"; if the browser has no WebGL2 or the
@@ -231,14 +298,20 @@ the device matrix: small phone 360 x 640, tablet 768 x 1024, computer 1440 x 900
 
 **Speed and phones**
 
-- AC20. Budgets hold in the journey on the computer profile: at most 68,000 splats drawn, a
-  shadow map of at most 1024 x 1024, at most 3 colour attachments, no float render target.
-  *Journey reads the counters the screen exposes for tests.*
-- AC21. On the cloud container's software renderer, the median frame at the computer size is
-  recorded in the pull request. It is evidence only.
+- AC20. Budgets hold. *Journey on the computer profile reads the counters the screen exposes for
+  tests:* at most 68,000 splats drawn, a shadow map of at most 1024 x 1024, at most 3 colour
+  attachments, no float render target, a scene target of at most 704 x 528. *Unit test:*
+  `body.splats` is at most 2,500,000 bytes.
+- AC21. Load and response. The budgets (brief section 15 leaves them to the builder): the first
+  picture within 3 seconds of opening the screen, and the new picture within 100 milliseconds of
+  a key press or a drag step. *Journey at the computer size measures both, and the median frame
+  time, and writes them to the pull request.* On the cloud container's software renderer these
+  numbers are evidence only, never a pass. They count as met on a device only when measured on
+  that device (AC22); "Show speed" shows all three.
 - AC22. A phone is measured by the owner by hand, on the preview link, with the "Show speed"
-  switch: frames per second over 10 seconds while turning the body. The target is 30 or more. Until
-  the owner has done it, phone speed is reported as not measured, never as met. The steps are
+  switch: frames per second over 10 seconds while turning the body (target 30 or more), the load time and
+  the response time (AC21's budgets), and whether the picture looks the same as on the computer. Until
+  the owner has done it, the phone is reported as not measured, never as met. The steps are
   written in the pull request.
 
 **The comparison**
@@ -266,6 +339,7 @@ scripts/build-body.ts        thin wrapper over src/convert
 tests/                       mirrors src/; tests/journeys/ drives the built app; tests/golden/look/
 tests/architecture.test.ts   layer order, lowest first: lib, model, convert, render, look
 docs/superpowers/features.md the feature map: one line per journey with its test
+tests/features.test.ts       fails when a line of the feature map names no test that exists
 ```
 
 `src/render` never imports `src/convert` or `src/look`. `src/convert` is never imported by the
@@ -281,23 +355,28 @@ app: the app loads the file it wrote.
    is the first, fixed use of the reshaping system; sliders come in a later milestone.
 3. **Sample.** Triangulate, then scatter points with a seeded generator at spacing `h`: a jittered
    lattice on large triangles, probabilistic on small ones, as cobanov's converter does. `h` is
-   chosen so one splat covers 0.8 of an art pixel of surface at the default size.
+   chosen so one splat covers 0.8 of an art pixel of surface at 220 art pixels tall, the largest
+   size the screen offers. Smaller sizes only pack splats closer.
 4. **Per splat:** position; normal, interpolated from the mesh; rotation, the normal as the thin
    axis; scale `(0.66h, 0.66h, 0.3h)`; the four strongest bone weights blended from the triangle's
    corners and renormalised to sum to 255; the mesh UV, kept for the painted eyes later; a part id
    from the strongest bone (head, torso, each arm, hand, leg and foot); a material id.
-5. **Materials for the look test:** skin (5 steps), shorts (4 steps), ground (4 steps). The shorts
+5. **Materials for the look test:** skin (5 steps), shorts (4 steps), ground (4 steps), inside
+   Sato's limit of 6 (2.8). The shorts
    are a region of the body painted as a second material, so the test shows two materials
    meeting. They are not a garment part.
 6. **Ground:** a disc of surfels made in code, in the same file format, as its own part.
 7. **Write** `public/look/body.splats` and `public/look/body.skeleton.json`. They are build
-   outputs, ignored by git, built before `dev`, `build` and the journeys.
+   outputs, ignored by git, built before `dev`, `build` and the journeys. The converter runs in
+   bun, so every CI job that runs `pnpm build` needs bun: pull request A adds it (section 8).
 
 ### 5.3 Drawing a splat
 
 One `Mesh3D` with a skeleton. Its geometry has four vertices per splat:
 
-- `aPosition`: the real corner of a small quad lying on the surface. The engine's own passes that
+- `aPosition`: the real corner of a small square lying on the surface, whose half-side is the
+  disc's radius (`0.33h`). The square is what the shadow pass casts: it is 1.27 times the disc's
+  area, and its corners reach 0.14h past the disc, under a fifth of an art pixel. The engine's own passes that
   know nothing about splats (shadow casting, picking) therefore still see solid geometry.
 - `aJoints`, `aWeights`: the same on all four corners, so the engine skins them natively.
 - `aCentre`, `aAxisU`, `aAxisV` (the disc's two half-axes, from scale and rotation), `aCorner`,
@@ -342,33 +421,55 @@ value, so the last copy onto the canvas is exact.
 
 1. **Vote.** Solid when at least 2 of 4 samples are covered. The winning (material, part) pair is
    the one most samples hold; ties go to the nearest. Normal: the mean over the winning samples.
-   Depth: the nearest winning sample. Shadow: the majority.
-2. **Shade.** `light = ambient + key * max(dot(normal, toLight), 0)`, then a drop of one step in
-   shadow. The step is `floor(light * steps)`, clamped. The colour is read from the ramp texture:
+   Depth: the nearest winning sample. Shadow: the majority. Depth is turned into distance from
+   the camera in world units before it is compared, from the camera's `near`, `far` and `mode`:
+   the perspective formula for the front and three-quarter shots, a straight line for the
+   orthographic one. The engine's `linearDepth` assumes perspective, so it is not used.
+2. **Shade.** `light = ambient + key * max(dot(normal, toLight), 0)`, diffuse only as in KOF
+   XIII's own 3D stage (2.8), then a drop of one step in shadow. The key light turns around the
+   body in 8 stops, 45 degrees apart; the slider has those 8 positions. The step is `floor(light * steps)`, clamped. The colour is read from the ramp texture:
    one row per material, one texel per step.
 3. **Clean.** A pixel whose step differs from all four neighbours of the same material and part
    takes their majority step. One switch on the screen turns it off, so the owner can judge it.
-4. **Outline.** Selective, after Sato's study of KOF XIII:
+4. **Outline.** Selective, after Sato's study of KOF XIII (2.8):
    - *Silhouette:* a solid pixel with background on one to three sides. On the shadowed side (its
      step is in the lower half of its ramp) it takes the darkest step of its own material's ramp.
      On the lit side it takes one step darker than its shade, or no line at the top step.
-   - *Overlap:* a pixel whose neighbour has another part id and is nearer by more than a depth
-     threshold takes the darkest step of its own ramp. The line is drawn on the part behind.
+   - *Overlap:* a pixel whose neighbour has another part id and is nearer by more than 2% of the
+     body's height takes the darkest step of its own ramp. The line is drawn on the part behind.
    - *Material edge:* a pixel whose neighbour is another material at about the same depth takes
      one step darker.
-   The brief says the colour comes from "the dark end of the neighbouring material's ramp". It is
-   read here as: a line takes its colour from the ramp of the material it borders and is drawn on.
+   The brief says the colour comes from "the dark end of the neighbouring material's ramp". That
+   can be read two ways, and the choice is the owner's: decision D1 in section 7. Until the answer
+   comes it is built as: a line takes its colour from the ramp of the material it is drawn on,
+   which is what Sato's "6 colors + 1 color for outlines" for each colour describes. The other
+   reading changes one lookup in this pass (the neighbour's material id in place of the pixel's
+   own) and AC12's check, nothing else.
 5. **Present.** Transparent where nothing is solid, so the paper plate shows behind.
 
 A debug switch for tests shows the step index, the outline mask or the ids instead of the colour.
 
 ### 5.6 The pixel grid
 
-The art pixel is a whole number of device pixels: `m = max(1, floor(plate height in device pixels
-/ 264))`. The canvas backing store is the plate's device size divided by `m`, rounded down. CSS
-scales it back up with `image-rendering: pixelated`. The 3D view draws at twice the canvas
-resolution for the 4 samples. The body is sized by the camera so the standing pose is 220 art
-pixels tall; a larger size setting moves the camera, never the grid.
+The plate is always 264 art pixels tall, and between 240 and 352 wide.
+
+1. The page lays out a box for the plate. Its size in device pixels is read from
+   `devicePixelContentBoxSize` (where a browser lacks it, CSS size times the pixel ratio, rounded).
+2. `m = max(1, floor(box height in device pixels / 264))`. `W = min(352, floor(box width in
+   device pixels / m))`.
+3. The canvas backing store is `W x 264`. Its CSS size is set to exactly `W * m` by `264 * m`
+   device pixels (that many divided by the pixel ratio, in CSS pixels), centred in the box, with
+   `image-rendering: pixelated`. So backing times `m` is the canvas's device size exactly, at any
+   pixel ratio, and the paper shows in what is left of the box.
+4. The layout keeps the box at least 264 CSS pixels tall and 240 wide at every size in the device
+   matrix, so `m` is never forced below 1 and `W` is never under 240.
+5. The 3D view draws at twice the canvas resolution for the 4 samples: at most 704 x 528.
+
+The body is sized by the camera: the standing pose is 110, 165 or 220 art pixels tall. The
+setting moves the camera, never the grid. 220 is the default and the largest, because a 264-tall
+plate is what a small phone has room for at a whole-number scale; arms out at 220 spans about 220
+art pixels, inside the 240 minimum width. A body taller than the plate needs a bigger viewport,
+which the product's own screens bring later.
 
 ### 5.7 Budgets
 
@@ -376,8 +477,11 @@ pixels tall; a larger size setting moves the camera, never the grid.
   0.64 square pixel that is about 47,000 splats; the target is 48,000, the cap 64,000.
 - Vertices: at most 272,000. Geometry memory: about 15 MB at 56 bytes a vertex.
 - Download: the splat file is at most 2.5 MB before compression.
-- Targets: for a 360 x 640 phone the plate is about 180 x 264 art pixels, drawn at 360 x 528
-  samples. For 1440 x 900 it is about 350 x 264, drawn at 700 x 528.
+- Targets: the plate is 264 art pixels tall and 240 to 352 wide on every device (5.6), so the
+  scene is drawn at 704 x 528 samples at most, with three 8-bit colour attachments and depth:
+  about 6 MB.
+- Time: first picture within 3 seconds; a new picture within 100 milliseconds of a key or a drag
+  step; 30 frames a second on the owner's phone (AC21, AC22).
 - Shadow map: 1024 x 1024 on a computer, 512 x 512 when the plate is under 400 CSS pixels wide.
   One light, no cascades.
 - If the owner's phone is under 30 frames a second, the ladder is, in order: 1 sample per art
@@ -389,8 +493,14 @@ pixels tall; a larger size setting moves the camera, never the grid.
 Klipp's core drives the camera. `src/render/klippCamera.ts` copies `klipp.shot.position`,
 `quaternion`, `fov` and `orthographicSize` onto `Camera3D` each frame. Three shots: front
 (perspective, 20 degrees), three-quarter (perspective, 20 degrees), isometric (orthographic, as in
-the GIF). Dragging orbits. If Klipp's DOM controls need Three.js, a 40-line pointer orbit feeds the
-shot instead, and that is reported.
+the GIF). Dragging orbits, through Klipp's own `KlippControls` and its `./dom` entry, neither of which
+imports Three.js (2.5). With the plate focused, the left and right arrow keys turn the body 15
+degrees and the up and down keys tilt the camera 10 degrees, through the same controls.
+
+Poses: standing, arms out and crouching are on the screen. A fourth, `guard` (the right arm
+raised toward the upper left, the left forearm across the torso), is for tests only, reached with
+`?pose=guard`, so AC11 and AC13 have an arm between the light and the torso and a forearm over
+the torso for certain.
 
 ### 5.9 Risks
 
@@ -402,11 +512,16 @@ shot instead, and that is reported.
 | The engine's shadow lookup is not reachable, or casters ignore the splat bit | AC11 fails | The light-camera fallback (5.4) |
 | 163 bones or 272,000 skinned vertices are slow on a phone | AC22 | The ladder (5.7); then the 53-bone rig for the body with face bones kept |
 | Free splats give noisy outlines (brief, section 14) | AC13, the owner's eye | The clean pass; outline from part ids and depth, never from colour |
-| `@pixi/3d` 0.1.0 changes under us | A version bump breaks a test | Exact versions pinned in `package.json` |
+| `@pixi/3d` 0.1.0 differs from the dev build that was read | The spike, run on 0.1.0 | The fallbacks above; the pre-release is not used |
+| A dependency changes under us | A version bump breaks a test | Exact versions pinned in `package.json` |
+| A browser lacks `devicePixelContentBoxSize` | The owner's phone shows uneven pixels (AC22) | Reported once; the rounded size is used there |
 
 ## 6. The screen
 
-One main thing: the plate. One main action: drag to turn. Everything else is a labelled switch.
+One main thing: the plate. One main action: turn the body, by dragging or, with the plate
+focused, with the arrow keys. The plate takes focus in tab order, shows a focus ring for keyboard
+focus, and is named "Body. Drag or use the arrow keys to turn." Everything else is a labelled
+switch.
 
 ```
 Small phone, 360 wide                 Computer, 1440 wide
@@ -424,15 +539,18 @@ Small phone, 360 wide                 Computer, 1440 wide
 | View  [Front][Angle][Above]|        |                                      |           |
 | Pose  [Stand][Arms][Crouch]|        |                                      | Light  <> |
 | Light [ <------o------> ]  |        |                                      | Size   <> |
-| Size  [Small][Normal][Big] |        |                                      | [x] Lines |
+| Size  [Small][Medium][Big] |        |                                      | [x] Lines |
 | [x] Lines  [x] Shadow      |        |                                      | [x] Shadow|
 | [x] Tidy   [ ] Show speed  |        |                                      | [x] Tidy  |
 +----------------------------+        +--------------------------------------+ [ ] Speed |
                                                                              +-----------+
 ```
 
-The paper colours of the Wada style come with the mockups (milestone 2). This screen uses plain
-cream and ink and claims no Wada combination.
+Colours: `REVIEW.md` lets interface colours come only from a recorded combination in Wada's
+Volume 2, and this session has no copy of the book to take one from without inventing it. So the
+colours are decision D2 in section 7. Until the answer comes the screen is built in plain cream
+and ink, with every colour in one file (`src/look/colours.ts`) and no Wada name on it; the build
+does not merge until D2 is answered and, if a combination is given, used and recorded here.
 
 ## 7. Boundaries
 
@@ -447,20 +565,45 @@ Not changed: `CLAUDE.md`, `REVIEW.md`, the shared skills, the hooks. The repo's 
 is filled in for the first time in the build pull request, since the first screen exists then.
 
 Dependencies added, all named by the brief or the stack: `pixi.js`, `@pixi/3d`, `@pmndrs/klipp`
-(app), `playwright` (tests). Exact versions, pinned. Nothing else.
+(app), `playwright` (tests). Exact versions, pinned: `pixi.js@8.23.0`, `@pixi/3d@0.1.0`,
+`@pmndrs/klipp@0.19.0`, and the `playwright` version that matches the CI image. Nothing else.
 
-Open product decisions the build waits for: none.
+Open product decisions, each asked of the owner as a card on 2026-11-28. The build starts without
+them and does not merge without them.
+
+- **D1. Which ramp an outline takes.** (a) The ramp of the material the line is drawn on
+  (recommended: it is Sato's one outline colour per colour, and a line never looks like it
+  belongs to the other part). (b) For overlap and material-edge lines, the ramp of the material
+  across the edge; silhouette lines, which have no neighbour, keep their own. Answer: waiting.
+- **D2. The test screen's colours.** (a) Plain cream and ink on this one test screen, an exception
+  to the Wada rule, with Wada combinations starting at the mockups (recommended: the screen is a
+  test bench, not a product screen). (b) A Volume 2 combination now, its number and colours given
+  by the owner from the book. Answer: waiting.
 
 ## 8. Plan
 
 Two pull requests. The first is small and lane 3, because a code change that needs a CI change
 lands the CI change first. The second is the build.
 
-### Pull request A: CI can run a browser (lane 3; standing permission of 2026-11-28 covers it)
+### Pull request A: CI can run the browser tests (lane 3; standing permission of 2026-11-28 covers it)
 
-The `test` job runs in the Playwright image pinned by digest, builds the app before the tests,
-and uploads the journeys' screenshots as an artifact on failure. No product code and no test
-changes. Check: the run is green and its log shows Chromium's version.
+Workflow changes, plus the one test that proves them:
+
+- A new `journeys` job, in the Playwright image pinned by digest, with bun added. It builds the
+  app, then runs `tests/journeys/` in 6 pieces (Settings), as a matrix. A small script deals the
+  files into pieces by the times `main` records, evenly when there are none. Each piece uploads
+  the list of files it ran, and its screenshots and any new or changed pictures as an artifact.
+- A `journeys-ran` step fails unless the 6 lists together are exactly the files in
+  `tests/journeys/`.
+- The `build` job gets `oven-sh/setup-bun`, as `lint`, `typecheck` and `test` already have, so
+  `pnpm build` can run `build:body`.
+- The gate requires `journeys` wherever it requires `test`.
+- One journey, `tests/journeys/browser.test.ts`: it opens the built start page, reads its heading
+  and asks Chromium for a WebGL2 context. It fails when no browser starts or WebGL2 is missing.
+
+Check: that journey passes in CI; the `journeys-ran` step is shown failing on a run where one
+piece is made to skip a file, then passing; the `build` job prints bun's version. Pull request B
+then needs no workflow change.
 
 ### Pull request B: the look test (lane 2), one implementer, in this order
 
@@ -468,16 +611,16 @@ Each unit: what it waits on, the files it owns, its output, its check. Test firs
 
 | # | Unit | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| 1 | Skeleton of the feature | A | `tests/architecture.test.ts`, `docs/superpowers/features.md`, `tests/journeys/look.test.ts` (failing), `package.json` | The hardest-to-fool test exists and fails for the right reason: the plate has no solid pixels | AC19; the journey fails on AC4 |
-| 2 | Engine spike | 1 | `src/render/spike/` (deleted in unit 10), a table in the pull request body | One quad drawn by a bit that replaces `gl_Position`, skinned, writing 2 scene outputs, read back by a post pass, with a shadow bit; each of the 5 questions in 5.9 answered yes or fallback | A journey reads the expected pixel values for each question |
+| 1 | Skeleton of the feature | A | `tests/architecture.test.ts`, `docs/superpowers/features.md`, `tests/features.test.ts`, `tests/journeys/look.test.ts` (failing), `package.json` | The hardest-to-fool test exists and fails for the right reason: the plate has no solid pixels. The feature map has its own test: each line names a test file that exists | AC19; `tests/features.test.ts` passes and fails when a line's test is removed; the journey fails on AC4 |
+| 2 | Engine spike | 1 | `src/render/spike/` (deleted in unit 10), a table in the pull request body | One quad drawn by a bit that replaces `gl_Position`, skinned, writing 2 scene outputs, read back by a post pass, with a shadow bit; each of 5 questions answered yes or fallback, on `@pixi/3d@0.1.0`: can a bit replace `gl_Position` after skinning and read the bone rows; do ramp colours arrive unchanged; can ids be read unmixed; can a bit reach the engine's shadow lookup; do the squares cast the shadow | A journey reads the expected pixel values for each question |
 | 3 | Model types and palette | 1 | `src/lib/`, `src/model/` | Splat set, skeleton, ramps, DUEL | AC8, unit tests |
 | 4 | Conversion | 3 | `assets/makehuman/`, `src/convert/`, `scripts/build-body.ts` | The splat file and skeleton | AC1, AC2, AC3, AC5 |
 | 5 | Splat drawing | 2, 4 | `src/render/geometry.ts`, `splatBit.ts`, `splatMaterial.ts`, `outputs.ts`, `pixelGrid.ts` | The body on the plate as flat ids | AC4, AC6, AC9 |
 | 6 | Vote and shade | 5 | `src/render/passes/vote.ts`, `shade.ts`, `ramps.ts` | Banded light and shadow | AC7, AC10, AC11 |
 | 7 | Clean and outline | 6 | `src/render/passes/clean.ts`, `outline.ts` | Selective outlines | AC12, AC13 |
-| 8 | Poses and camera | 5 | `src/look/poses.ts`, `src/render/klippCamera.ts` | 3 poses, 3 shots, orbit, size | AC14, AC15 |
+| 8 | Poses and camera | 5 | `src/look/poses.ts`, `src/render/klippCamera.ts` | 3 poses and the test pose, 3 shots, orbit by drag and by keys, size | AC14, AC15 |
 | 9 | The screen | 6, 7, 8 | `src/look/`, `src/App.tsx`, `.claude/skills/verify/SKILL.md` | The screen in section 6, its states, the speed readout | AC17, AC18, AC20, AC21 |
-| 10 | Pictures and comparison | 9 | `tests/golden/look/`, the comparison sheet, the pull request body | 9 pictures, the sheet, the phone steps | AC16, AC22, AC23; spike folder gone |
+| 10 | Pictures and comparison | 9 | `tests/golden/look/`, the comparison sheet, the pull request body | 12 pictures recorded by CI, the sheet, the phone steps | AC16, AC22, AC23; spike folder gone |
 
 Units 3 and 4 need nothing from unit 2 and can be done while the spike's journeys run. There is
 one writer on the branch, so the order above is the order of work.
@@ -503,6 +646,7 @@ Progress: 0%
 - [ ] 8. Poses and camera: AC14, AC15
 - [ ] 9. The screen: AC17, AC18, AC20, AC21
 - [ ] 10. Pictures, comparison sheet, phone steps: AC16, AC22, AC23
+- [ ] D1 and D2 answered by the owner and applied
 - [ ] Review passed, design round done, pictures approved, merged
 
 ### Lessons carried
@@ -514,7 +658,8 @@ ported, so it cannot bite); check colours arrive unchanged through a render targ
 
 ## 9. Reported, not fixed
 
-- The queue's next line says the build waits on "the owner's reference GIF and its Three.js
-  source". Both are in hand.
+- A body taller than 220 art pixels does not fit a small phone's plate at a whole-number scale
+  (5.6). The look test stops at 220; larger sizes belong to the product's own viewport.
+- Safari may lack `devicePixelContentBoxSize`; the grid then rests on a rounded size (5.9).
 - After this milestone: WGSL twins of every bit, so the renderer also runs on WebGPU. A queue line
   for the coordinator, before the runtime package.
