@@ -34,6 +34,7 @@
   - Lighting: per art pixel, onto colour ramps.
   - Backend: WebGL2 only for the look test.
   - Splat budget: 48,000 target, 64,000 cap.
+  - Outline colour (owner, 2026-11-28 19:35 UTC): a line takes the dark end of the ramp of the material it is drawn on.
   - Ported: only Spark's covariance projection, with its MIT notice; the rest is written fresh.
 
 ## Standing permissions

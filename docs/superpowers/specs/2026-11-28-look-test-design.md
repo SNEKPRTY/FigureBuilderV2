@@ -258,11 +258,10 @@ the device matrix: small phone 360 x 640, tablet 768 x 1024, computer 1440 x 900
   *Journey: compare two fixed windows of pixels, one on the torso and one on the ground, with
   shadow on and off. The windows' places are constants in the test, set from the pose.*
 - AC12. Outlines are ramp-coloured: every outline pixel is the darkest step, or one step darker
-  than the pixel's shaded step, of the ramp decision D1 names (section 7): as written here, the
-  ramp of the material the pixel belongs to. No outline pixel is black unless black is on that
+  than the pixel's shaded step, of the ramp of the material the pixel belongs to (the owner's
+  answer to D1, section 7). No outline pixel is black unless black is on that
   ramp. *Journey: the outline mask comes from a debug view; colours checked against the ramp
-  table.* If the owner picks the other reading of D1, overlap and material-edge lines are checked
-  against the ramp of the material across the edge instead, and silhouette lines stay as written.
+  table.*
 - AC13. Outlines are selective: in the `guard` pose, front view, light at the upper-left stop, the
   silhouette's side facing the key light has fewer outline pixels than the side facing away, and
   where the forearm crosses the torso there are outline pixels along the overlap. *Journey:
@@ -440,11 +439,9 @@ value, so the last copy onto the canvas is exact.
    - *Material edge:* a pixel whose neighbour is another material at about the same depth takes
      one step darker.
    The brief says the colour comes from "the dark end of the neighbouring material's ramp". That
-   can be read two ways, and the choice is the owner's: decision D1 in section 7. Until the answer
-   comes it is built as: a line takes its colour from the ramp of the material it is drawn on,
-   which is what Sato's "6 colors + 1 color for outlines" for each colour describes. The other
-   reading changes one lookup in this pass (the neighbour's material id in place of the pixel's
-   own) and AC12's check, nothing else.
+   can be read two ways. The owner chose (D1, section 7): a line takes its colour from the ramp of
+   the material it is drawn on, which is what Sato's "6 colors + 1 color for outlines" for each
+   colour describes.
 5. **Present.** Transparent where nothing is solid, so the paper plate shows behind.
 
 A debug switch for tests shows the step index, the outline mask or the ids instead of the colour.
@@ -569,13 +566,11 @@ Dependencies added, all named by the brief or the stack: `pixi.js`, `@pixi/3d`, 
 (app), `playwright` (tests). Exact versions, pinned: `pixi.js@8.23.0`, `@pixi/3d@0.1.0`,
 `@pmndrs/klipp@0.19.0`, and the `playwright` version that matches the CI image. Nothing else.
 
-Open product decisions, each asked of the owner as a card on 2026-11-28. The build starts without
-them and does not merge without them.
+Product decisions, each asked of the owner as a card on 2026-11-28. The build starts without an
+open one and does not merge without it.
 
-- **D1. Which ramp an outline takes.** (a) The ramp of the material the line is drawn on
-  (recommended: it is Sato's one outline colour per colour, and a line never looks like it
-  belongs to the other part). (b) For overlap and material-edge lines, the ramp of the material
-  across the edge; silhouette lines, which have no neighbour, keep their own. Answer: waiting.
+- **D1. Which ramp an outline takes.** Answered by the owner, 2026-11-28 19:35 UTC: the ramp of
+  the material the line is drawn on. AC12 and 5.5 step 4 are written that way and stand.
 - **D2. The test screen's colours.** (a) Plain cream and ink on this one test screen, an exception
   to the Wada rule, with Wada combinations starting at the mockups (recommended: the screen is a
   test bench, not a product screen). (b) A Volume 2 combination now, its number and colours given
@@ -653,7 +648,8 @@ Progress: 0%
 - [ ] 8. Poses and camera: AC14, AC15
 - [ ] 9. The screen: AC17, AC18, AC20, AC21
 - [ ] 10. Pictures, comparison sheet, phone steps: AC16, AC22, AC23
-- [ ] D1 and D2 answered by the owner and applied
+- [x] D1 answered by the owner: the ramp the line is drawn on
+- [ ] D2 answered by the owner and applied
 - [ ] Review passed, design round done, pictures approved, merged
 
 ### Lessons carried
