@@ -1,4 +1,0 @@
-- Task: look test pull request A, CI runs the browser tests (lane 3, standing permission of 2026-11-28).
-- Last commit: 07bfaee (2026-11-28 19:52 UTC), reverts the journeys-ran skip demo (run 46183243790 failed as meant).
-- Next step: CI green on this head, then hand the head to the coordinator for the one review; delete this file before the review.
-- Open decisions: none.
