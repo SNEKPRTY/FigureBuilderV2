@@ -28,6 +28,7 @@ const commit = (path: string, text: string, message = 'Change\n\nChecked: none (
 const config = (changes: Record<string, object> = {}) => {
   const rules = JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8'));
   for (const key of Object.keys(rules)) if (rules[key].mode) rules[key].mode = 'enforce';
+  rules.prFlow = { ...rules.prFlow, reviewers: ['ann'] };
   for (const [key, value] of Object.entries(changes)) rules[key] = { ...rules[key], ...value };
   write('.claude/hooks/rules.json', JSON.stringify(rules));
 };
@@ -43,6 +44,9 @@ function hook(input: object, gh: Record<string, unknown> = {}, cwd = repo) {
 const bash = (command: string, gh: Record<string, unknown> = {}) => hook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }, gh);
 const refused = (r: { status: number | null }) => r.status === 2;
 const AS_ANN = 'git -c user.name=Ann -c user.email=ann@example.com';
+// The trusted reviewer the test config lists, as gh pr view and the REST API each show a comment's author.
+const BY_ANN = { author: { login: 'ann' }, authorAssociation: 'MEMBER' };
+const BY_ANN_REST = { user: { login: 'ann' }, author_association: 'MEMBER' };
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'kit-hooks-'));
@@ -148,7 +152,7 @@ describe('pull requests', () => {
     expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: false }, { 'pr list': [], 'repo view': 'false' }))).toBe(true);
     expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, { 'pr list': [] }))).toBe(false);
     const head = commit('src/a.ts', 'a');
-    const view = (comments: string[]) => ({ 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [], comments: comments.map((body) => ({ body, createdAt: '2026-01-01T00:00:00Z' })) } });
+    const view = (comments: string[]) => ({ 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [], comments: comments.map((body) => ({ body, createdAt: '2026-01-01T00:00:00Z', ...BY_ANN })) } });
     expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, view([])))).toBe(true);
     expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, view([`${head.slice(0, 7)} PASS`])))).toBe(false);
   });
@@ -160,7 +164,7 @@ describe('pull requests', () => {
 describe('ready and merge', () => {
   const view = (head: string, comments: string[], extra: object = {}) => ({
     'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [],
-      comments: comments.map((body, n) => ({ body, createdAt: `2026-01-0${n + 1}T00:00:00Z` })), ...extra },
+      comments: comments.map((body, n) => ({ body, createdAt: `2026-01-0${n + 1}T00:00:00Z`, ...BY_ANN })), ...extra },
   });
   test('prFlow: lane 2 needs the newest verdict on the head to be a PASS', () => {
     const a = commit('src/a.ts', 'a');
@@ -197,7 +201,7 @@ describe('cloud sessions: GraphQL is closed, so the hooks read GitHub over REST'
   // No 'pr view', 'pr list' or 'repo view' answer: the stand-in gh fails them, as GraphQL does in a cloud session.
   const rest = (head: string, comments: string[][], files: string[][] = [[]], extra: Record<string, unknown> = {}) => ({
     'api repos/o/r/pulls/5': { number: 5, head: { ref: 'feature', sha: head }, body: GOOD_BODY },
-    'api --paginate --slurp repos/o/r/issues/5/comments': comments.map((page, p) => page.map((body, n) => ({ body, created_at: `2026-01-0${p + 1}T0${n}:00:00Z` }))),
+    'api --paginate --slurp repos/o/r/issues/5/comments': comments.map((page, p) => page.map((body, n) => ({ body, created_at: `2026-01-0${p + 1}T0${n}:00:00Z`, ...BY_ANN_REST }))),
     'api --paginate --slurp repos/o/r/pulls/5/reviews': [[]],
     'api --paginate --slurp repos/o/r/pulls/5/files': files.map((page) => page.map((filename) => ({ filename }))),
     ...extra,
@@ -219,7 +223,7 @@ describe('cloud sessions: GraphQL is closed, so the hooks read GitHub over REST'
   });
   test('prFlow: with no number, the open pull request for the branch', () => {
     const a = commit('src/a.ts', 'a');
-    const gh = rest(a, [[`${a.slice(0, 7)} PASS`]], [[]], { 'api repos/o/r/pulls?head=o:feature&state=open': [{ number: 5 }] });
+    const gh = rest(a, [[`${a.slice(0, 7)} PASS`]], [[]], { 'api repos/o/r/pulls?head=o:feature&state=open': [{ number: 5, head: { ref: 'feature' } }] });
     expect(refused(bash('gh pr ready', gh))).toBe(false);
     expect(refused(bash('gh pr ready', { ...gh, 'api repos/o/r/pulls?head=o:feature&state=open': [] }))).toBe(true);
   });
@@ -245,6 +249,74 @@ describe('cloud sessions: GraphQL is closed, so the hooks read GitHub over REST'
     const lane1 = GOOD_BODY.replace('## Lane\n2', '## Lane\n1');
     expect(refused(mcp('create_pull_request', { body: lane1, draft: false }, { ...open(0), 'api repos/o/r --jq': 'true' }))).toBe(false);
     expect(refused(mcp('create_pull_request', { body: lane1, draft: false }, { ...open(0), 'api repos/o/r --jq': 'false' }))).toBe(true);
+  });
+});
+
+describe('trusted reviewers: only a listed login that belongs to the repo gives a verdict', () => {
+  type Note = { body: string; login: string; as?: string };
+  const graphql = (head: string, notes: Note[]) => ({
+    'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, files: [],
+      comments: notes.map((c, n) => ({ body: c.body, createdAt: `2026-01-0${n + 1}T00:00:00Z`, author: { login: c.login }, authorAssociation: c.as ?? 'MEMBER' })),
+      reviews: [] },
+  });
+  const rest = (head: string, notes: Note[], reviews: Note[] = []) => ({
+    'api repos/o/r/pulls/5': { number: 5, head: { ref: 'feature', sha: head }, body: GOOD_BODY },
+    'api --paginate --slurp repos/o/r/issues/5/comments': [notes.map((c, n) => ({ body: c.body, created_at: `2026-01-0${n + 1}T00:00:00Z`, user: { login: c.login }, author_association: c.as ?? 'MEMBER' }))],
+    'api --paginate --slurp repos/o/r/pulls/5/reviews': [reviews.map((c, n) => ({ body: c.body, submitted_at: `2026-02-0${n + 1}T00:00:00Z`, user: { login: c.login }, author_association: c.as ?? 'MEMBER' }))],
+    'api --paginate --slurp repos/o/r/pulls/5/files': [[]],
+  });
+  const mcp = (name: string, input: object, gh: Record<string, unknown>) => hook({ hook_event_name: 'PreToolUse', tool_name: `mcp__github__${name}`, tool_input: { owner: 'o', repo: 'r', ...input } }, gh);
+  const gates = (gh: Record<string, unknown>) => [bash('gh pr ready 5', gh), mcp('update_pull_request', { pullNumber: 5, draft: false }, gh), mcp('merge_pull_request', { pullNumber: 5, merge_method: 'merge' }, gh)].map(refused);
+  test('a PASS from a login not on the list counts for nothing, on both routes (C1)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const route of [graphql, rest]) {
+      expect(gates(route(a, [{ body: pass, login: 'mallory', as: 'NONE' }]))).toEqual([true, true, true]);
+      expect(gates(route(a, [{ body: pass, login: 'mallory', as: 'COLLABORATOR' }]))).toEqual([true, true, true]);
+    }
+    expect(gates(rest(a, [], [{ body: pass, login: 'mallory', as: 'NONE' }]))).toEqual([true, true, true]);
+  });
+  test('a PASS from a listed login that belongs to the repo counts, in any case (C2)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const as of ['MEMBER', 'OWNER', 'COLLABORATOR']) {
+      expect(gates(graphql(a, [{ body: pass, login: 'Ann', as }]))).toEqual([false, false, false]);
+      expect(gates(rest(a, [{ body: pass, login: 'ANN', as }]))).toEqual([false, false, false]);
+    }
+    expect(gates(rest(a, [], [{ body: pass, login: 'ann' }]))).toEqual([false, false, false]);
+  });
+  test('a listed login that does not belong to the repo does not count (C3)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const as of ['NONE', 'CONTRIBUTOR', 'FIRST_TIME_CONTRIBUTOR', undefined]) {
+      const c = { body: pass, login: 'ann', as: as ?? '' };
+      expect(refused(bash('gh pr ready 5', graphql(a, [c])))).toBe(true);
+      expect(refused(bash('gh pr ready 5', rest(a, [c])))).toBe(true);
+    }
+  });
+  test('an untrusted FAIL does not block, a trusted one does (C4)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`; const fail = `${a.slice(0, 7)} FAIL: 1 important`;
+    expect(refused(bash('gh pr ready 5', rest(a, [{ body: pass, login: 'ann' }, { body: fail, login: 'mallory', as: 'NONE' }])))).toBe(false);
+    expect(refused(bash('gh pr ready 5', rest(a, [{ body: pass, login: 'ann' }, { body: fail, login: 'ann' }])))).toBe(true);
+  });
+  test('with no list, lane 2 and 3 cannot go ready or merge (C5)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const reviewers of [[], undefined]) {
+      config({ prFlow: { reviewers } }); g('add', '-A'); g('commit', '-q', '-m', 'Config\n\nChecked: none (test)');
+      const r = bash('gh pr ready 5', rest(g('rev-parse', 'HEAD'), [{ body: pass, login: 'ann' }]));
+      expect(refused(r)).toBe(true);
+      expect(r.text).toContain('prFlow.reviewers');
+    }
+  });
+  test('the no-number route checks the branch and escapes it (C6)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    expect(refused(bash('gh pr ready', { ...rest(a, [{ body: pass, login: 'ann' }]), 'api repos/o/r/pulls?head=o:feature&state=open': [{ number: 5, head: { ref: 'other' } }] }))).toBe(true);
+    g('checkout', '-q', '-b', 'fix#1');
+    const gh = { ...rest(a, [{ body: pass, login: 'ann' }]), 'api repos/o/r/pulls?head=o:fix%231&state=open': [{ number: 5, head: { ref: 'fix#1' } }] };
+    expect(refused(bash('gh pr ready', gh))).toBe(false);
+  });
+  test('a -R that is not owner/repo gives no slug (C7)', async () => {
+    const { slugOf } = await import(join(repo, '.claude/hooks/rules.mjs'));
+    g('remote', 'set-url', 'origin', 'https://github.com/acme/app.git');
+    expect(slugOf(repo, 'justname')).toBe(null);
+    expect(slugOf(repo, 'o/r')).toBe('o/r');
   });
 });
 

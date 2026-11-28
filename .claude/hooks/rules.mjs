@@ -132,14 +132,17 @@ export function covers(cwd, sha, head, notesPaths, mainRef) {
 }
 
 // GitHub over REST, for when GraphQL (gh pr view, gh pr list, gh repo view) is closed, as it is in a cloud session.
-// The slug is the one given, else the pull request URL's, else the origin remote's last two path parts.
+// The slug is the one given (null when it is not owner/repo), else the pull request URL's, else the origin remote's
+// last two path parts.
 export function slugOf(cwd, repo, pr) {
   const from = (s) => /([^/:\s]+)\/([^/\s]+?)(?:\.git)?\/?$/.exec(s ?? '');
-  const m = from(repo) ?? (/^https?:/.test(String(pr ?? '')) ? from(String(pr).replace(/\/pull\/\d+.*$/, '')) : null) ?? from(git(cwd, 'remote', 'get-url', 'origin'));
+  if (repo) { const m = from(repo); return m ? `${m[1]}/${m[2]}` : null; }
+  const m = (/^https?:/.test(String(pr ?? '')) ? from(String(pr).replace(/\/pull\/\d+.*$/, '')) : null) ?? from(git(cwd, 'remote', 'get-url', 'origin'));
   return m ? `${m[1]}/${m[2]}` : null;
 }
 const restJson = (cwd, ...args) => { const out = sh('gh', ['api', ...args], cwd); try { return out === null ? null : JSON.parse(out); } catch { return null; } };
 const allPages = (cwd, path) => restJson(cwd, '--paginate', '--slurp', path)?.flat() ?? null;
+const byRest = (c) => ({ body: c.body, author: { login: c.user?.login }, authorAssociation: c.author_association });
 
 // The fields gateChecks reads, from gh pr view or else over REST, in gh pr view's shape; null when neither can read it.
 export function readPr(cwd, pr, repo) {
@@ -150,7 +153,8 @@ export function readPr(cwd, pr, repo) {
   let n = pr ? /(\d+)$/.exec(String(pr))?.[1] : null;
   if (!n) {
     const branch = git(cwd, 'branch', '--show-current');
-    n = branch ? restJson(cwd, `repos/${slug}/pulls?head=${slug.split('/')[0]}:${branch}&state=open`)?.[0]?.number : null;
+    const open = branch && restJson(cwd, `repos/${slug}/pulls?head=${slug.split('/')[0]}:${encodeURIComponent(branch)}&state=open`);
+    n = Array.isArray(open) ? open.find((o) => o.head?.ref === branch)?.number : null;
   }
   const p = n && restJson(cwd, `repos/${slug}/pulls/${n}`);
   if (!p?.head?.sha) return null;
@@ -160,8 +164,8 @@ export function readPr(cwd, pr, repo) {
   if (!comments || !reviews || !files) return null;
   return {
     number: p.number, headRefName: p.head.ref, headRefOid: p.head.sha, body: p.body ?? '',
-    comments: comments.map((c) => ({ body: c.body, createdAt: c.created_at })),
-    reviews: reviews.map((r) => ({ body: r.body, submittedAt: r.submitted_at })),
+    comments: comments.map((c) => ({ ...byRest(c), createdAt: c.created_at })),
+    reviews: reviews.map((r) => ({ ...byRest(r), submittedAt: r.submitted_at })),
     files: files.map((f) => ({ path: f.filename })),
   };
 }
@@ -244,6 +248,11 @@ function createChecks(ctx, body, draft, repo, refuse) {
   else if (open >= limit) refuse('openPrs', `${open} pull requests are open and the limit is ${limit}: merge or close one first.`);
 }
 
+// A verdict counts only from a login on prFlow.reviewers whose account also belongs to the repo, so a stranger's
+// comment on a public repo (or a renamed login taken by someone else) is just a comment.
+const MEMBERS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+const trusted = (c, reviewers) => reviewers.includes((c.author?.login ?? '').toLowerCase()) && MEMBERS.includes(c.authorAssociation);
+
 // Marking ready, merging and auto-merge: the review on the head, the live file gone, and every changed picture approved.
 function gateChecks(ctx, pr, repo, merging, refuse) {
   const { cwd, cfg, main } = ctx;
@@ -252,8 +261,10 @@ function gateChecks(ctx, pr, repo, merging, refuse) {
   const head = p.headRefOid; const short = head.slice(0, 7);
   git(cwd, 'fetch', '-q', 'origin', head, main);
   const mainRef = git(cwd, 'rev-parse', '--verify', '-q', `origin/${main}`) ? `origin/${main}` : main;
-  if (laneOf(p.body) >= 2) {
-    const verdicts = [...(p.comments ?? []), ...(p.reviews ?? [])]
+  const reviewers = (cfg.prFlow?.reviewers ?? []).map((r) => r.toLowerCase());
+  if (laneOf(p.body) >= 2 && !reviewers.length) refuse('prFlow', 'rules.json names no trusted reviewer (prFlow.reviewers), so no verdict can count.');
+  else if (laneOf(p.body) >= 2) {
+    const verdicts = [...(p.comments ?? []), ...(p.reviews ?? [])].filter((c) => trusted(c, reviewers))
       .map((c) => ({ at: c.createdAt ?? c.submittedAt ?? '', m: VERDICT.exec((c.body ?? '').split('\n')[0]) }))
       .filter((v) => v.m).sort((a, b) => (a.at < b.at ? 1 : -1));
     const newest = verdicts.find((v) => covers(cwd, v.m[1], head, cfg.prFlow?.notesPaths, mainRef));
