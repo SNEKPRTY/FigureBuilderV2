@@ -1,8 +1,8 @@
 # Rule hooks: only trusted reviewers' verdicts count
 
 Lane 3 (the hooks, `.claude/`). Queued as high priority by the coordinator after the #13 review's P1 finding. The
-owner's yes for this exact change is asked for on a card in this thread; the build pull request does not merge
-without it.
+owner said yes to this exact change on 2026-11-28 at 23:24 UTC ("Approve the hook change so only your account's review
+verdicts count?": "Yes, make the change"), recorded in `owner-rules.md`.
 
 Duration: about 90 minutes of builder time, plan to merge; the overrun point (twice that, Settings) is 3 hours.
 
