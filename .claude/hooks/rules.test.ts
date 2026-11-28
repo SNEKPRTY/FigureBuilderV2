@@ -228,6 +228,15 @@ describe('cloud sessions: GraphQL is closed, so the hooks read GitHub over REST'
     expect(bash('gh pr ready 5').text).toContain('Could not read the pull request');
     expect(refused(bash('gh pr ready 5'))).toBe(true);
   });
+  test('the slug comes from an HTTPS, SSH or local origin remote', async () => {
+    const { slugOf } = await import(join(repo, '.claude/hooks/rules.mjs'));
+    for (const url of ['https://github.com/acme/app.git', 'git@github.com:acme/app.git', 'https://github.com/acme/app', '/srv/git/acme/app.git']) {
+      g('remote', 'set-url', 'origin', url);
+      expect(slugOf(repo)).toBe('acme/app');
+    }
+    expect(slugOf(repo, 'given/one')).toBe('given/one');
+    expect(slugOf(repo, undefined, 'https://github.com/other/thing/pull/9')).toBe('other/thing');
+  });
   test('openPrs and drafts: create counts and reads the private flag over REST', () => {
     const open = (n: number) => ({ 'api --paginate --slurp repos/o/r/pulls?state=open&per_page=100': [Array.from({ length: n }, (_, k) => ({ number: k })), []] });
     expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, open(2)))).toBe(false);

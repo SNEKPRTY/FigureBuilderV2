@@ -2,6 +2,12 @@
 
 Lane 3 (the hooks, `.claude/`). The owner said yes on 2026-11-28 at 23:03 UTC to "fix the hook to fall back to GitHub's other API, so later PRs don't get stuck".
 
+Duration: about 2 hours of builder time, plan to merge; the overrun point (twice that, Settings) is 4 hours.
+
+## Route
+
+The staged path's "the spec merges first, the build starts from `main`" cannot hold here: no pull request can open from a cloud session until the fix exists. So the spec, its audit, the build and its review share one branch and one pull request. The pull request opens only after the fix commit; the launcher runs the checkout's `rules.mjs`, so the fixed hook gates its own pull request, which the body says. If the hook still refuses the merge, the owner merges by hand.
+
 ## The problem, with evidence
 
 - In a cloud session every GraphQL call returns HTTP 403 ("GitHub GraphQL is not available from Claude Code sessions; use the REST API"). `gh pr view`, `gh pr list` and `gh repo view` all use GraphQL. The REST API (`gh api repos/...`) works.
@@ -18,7 +24,7 @@ Lane 3 (the hooks, `.claude/`). The owner said yes on 2026-11-28 at 23:03 UTC to
    - When both fail the refusal stays, naming both routes.
 2. `createChecks`: the open count falls back to `gh api --paginate --slurp "repos/<slug>/pulls?state=open&per_page=100"`; the private flag to `gh api repos/<slug> --jq .private`. Both failing still refuses as today.
 3. Every check keeps its rule. No check gets looser: an unreadable pull request is still refused.
-4. The same change goes to the kit (mcthaydt/claude-md-kit: `hooks/`, `apps/.claude/hooks/`, `games/.claude/hooks/`), which ships these files.
+4. The kit is not changed here. Its hook files (mcthaydt/claude-md-kit `hooks/`, `apps/.claude/hooks/`, `games/.claude/hooks/`) are published output of the kit website build (kit commit acd30f5, "Publish the kit files from the website build at 90ce202"), so a direct edit there would be reverted at the next publish. A queue line carries the fallback into the website's hooks source, then a publish (and a new kit tag).
 
 ## Not in this change
 
@@ -32,5 +38,5 @@ Lane 3 (the hooks, `.claude/`). The owner said yes on 2026-11-28 at 23:03 UTC to
 - A4. With `gh pr list` and `gh repo view` failing, create counts open pull requests and reads the private flag over REST, and the limit and draft rules still refuse.
 - A5. With no number, the REST route finds the branch's open pull request.
 - A6. Every existing hook test still passes (`bun test ./.claude/hooks/`), and lint and typecheck pass.
-- A7. Run like a person in this cloud container: the real hook, with real `gh`, lets `mcp__github__update_pull_request` through on a pull request whose head has a PASS, and refuses one without.
-- A8. The kit's three copies match this repo's files, and the kit's own tests pass.
+- A7. Run like a person in this cloud container: the real hook, with real `gh`, lets `mcp__github__update_pull_request` (draft false) through on #11 (a PASS on its head) and refuses #6 (no PASS on its head), each well inside the launcher's 30 second timeout.
+- A8. The origin slug is read from an HTTPS, SSH (`git@host:owner/repo.git`) or local path remote.
