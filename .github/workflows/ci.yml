@@ -173,7 +173,8 @@ jobs:
 
   journeys-ran:
     needs: [changes, journeys]
-    if: always() && needs.changes.outputs.code == 'true'
+    # Runs when a piece fails, so it still names what ran; not when a newer push cancelled the run.
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
