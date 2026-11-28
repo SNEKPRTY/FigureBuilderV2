@@ -1,4 +1,4 @@
-- Current task: look test, pull request B (spec section 8), unit 3: model types and the DUEL palette.
-- Last commit: 7605324 (2026-11-28 20:13 UTC)
-- Next step: src/lib and src/model with AC8, then the MakeHuman conversion (unit 4).
-- Open decisions: none. Spike answered all five questions yes (table kept for the pull request body).
+- Current task: look test, pull request B (spec section 8), unit 5 done: splats draw with no holes (AC4), one art-pixel grid (AC6), hard alpha (AC9).
+- Last commit: 4cb1b1f (2026-11-28 20:44 UTC)
+- Next step: unit 6, vote and shade journeys (AC7, AC10, AC11).
+- Open decisions: none. Spec 5.3's disc radius 0.33h leaves holes; following 5.2's scale 0.66h cut at 1.5 (2.2 step 2) instead, to be named in the PR body.

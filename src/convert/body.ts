@@ -133,18 +133,19 @@ export function buildBody(source = readSource()): Body {
     const wts = fitWeights(p, blendInfluences(t.map((v) => weights[v]!), b), poses);
     s.centre.set(p, i * 3);
     s.rotation.set(quatFromZ(n), i * 4);
-    s.scale.set([0.33 * h, 0.33 * h, 0.15 * h], i * 3);
+    s.scale.set([0.66 * h, 0.66 * h, 0.3 * h], i * 3); // spec 5.2 step 4
     s.joints.set(wts.joints, i * 4);
     s.weights.set(wts.weights, i * 4);
     s.uv.set(uv, i * 2);
     s.part[i] = partOfBone(skeleton, wts.joints[0]!);
-    s.material[i] = p[1] < shortsTop && p[1] > shortsBottom ? MATERIAL.shorts : MATERIAL.skin;
+    const onTrunk = s.part[i] === partId('torso') || s.part[i] === partId('leg.L') || s.part[i] === partId('leg.R');
+    s.material[i] = onTrunk && p[1] < shortsTop && p[1] > shortsBottom ? MATERIAL.shorts : MATERIAL.skin; // not the hands
   });
   ground.forEach((p, k) => {
     const i = samples.length + k;
     s.centre.set(p, i * 3);
     s.rotation.set(quatFromZ([0, 1, 0]), i * 4);
-    s.scale.set([0.62 * gh, 0.62 * gh, 0.15 * gh], i * 3);
+    s.scale.set([0.55 * gh, 0.55 * gh, 0.2 * gh], i * 3);
     s.joints.set([root, 0, 0, 0], i * 4);
     s.weights.set([255, 0, 0, 0], i * 4);
     s.material[i] = MATERIAL.ground;

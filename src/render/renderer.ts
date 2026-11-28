@@ -1,0 +1,183 @@
+// The splat renderer: one skinned mesh of splats in a @pixi/3d view, drawn at twice the art resolution, then
+// voted, shaded and outlined into a render texture of art pixels that the canvas shows one to one.
+import { DirectionalLight, Mesh3D, Skeleton, View3D } from '@pixi/3d';
+import { autoDetectRenderer, Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
+import type { Q, V3 } from '../lib/maths';
+import type { Pose, SkeletonData } from '../model/skeleton';
+import { partId } from '../model/ramps';
+import type { SplatSet } from '../model/splats';
+import { frame, lightDirection, SHOTS, type Framing, type ShotName } from './camera';
+import { splatGeometry } from './geometry';
+import { LookPass, lookUniforms } from './lookPass';
+import { DEBUG } from './passes/shade';
+import { splatMaterial } from './splatMaterial';
+
+export type View = {
+  shot: ShotName;
+  pixels: number; // how many art pixels tall the standing body is
+  turn: number; // degrees the body is turned, by drag or keys
+  lift: number; // degrees the camera is tilted
+  light: number; // the key light's stop, 0 to 7
+  lines: boolean;
+  shadow: boolean;
+  tidy: boolean;
+  ground: boolean;
+  debug: keyof typeof DEBUG;
+};
+
+export const ART_HEIGHT = 264;
+export const SAMPLES = 2;
+
+export class SplatRenderer {
+  readonly view: View3D;
+  private readonly out: RenderTexture;
+  private readonly scratch: RenderTexture;
+  private readonly screen = new Container();
+  private readonly sceneStage = new Container();
+  private readonly uniforms = lookUniforms();
+  private readonly skeleton: Skeleton;
+  private readonly light: DirectionalLight;
+  private readonly material = splatMaterial();
+  private width = 240;
+  private framing!: Framing;
+  readonly geometryBytes: number;
+  readonly vertices: number;
+
+  private constructor(
+    readonly renderer: Renderer,
+    private readonly splats: SplatSet,
+    private readonly bones: SkeletonData & { height: number },
+  ) {
+    this.out = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1, scaleMode: 'nearest' });
+    this.scratch = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1 });
+    this.screen.addChild(new Sprite(this.out));
+    this.view = new View3D({
+      width: this.width,
+      height: ART_HEIGHT,
+      resolution: SAMPLES,
+      shadowQuality: 'medium',
+      shadowFilter: 'hard',
+      passes: [new LookPass(() => this.out, () => ({ width: this.width, height: ART_HEIGHT }), this.uniforms)],
+    } as never);
+    this.sceneStage.addChild(this.view);
+    this.skeleton = engineSkeleton(bones);
+    const g = splatGeometry(splats);
+    this.geometryBytes = g.bytes;
+    this.vertices = g.vertices;
+    this.view.root.addChild(new Mesh3D({ geometry: g.geometry, material: this.material, skeleton: this.skeleton }));
+    this.light = new DirectionalLight({ intensity: 1, castShadow: true });
+    this.view.root.addChild(this.light);
+    this.uniforms.shade.uniforms.uBodyHeight = bones.height;
+  }
+
+  static async create(splats: SplatSet, bones: SkeletonData & { height: number }) {
+    const renderer = await autoDetectRenderer({
+      preference: 'webgl',
+      width: 240,
+      height: ART_HEIGHT,
+      resolution: 1,
+      antialias: false,
+      backgroundAlpha: 0,
+      preserveDrawingBuffer: true,
+    });
+    if (!('gl' in renderer) || !(renderer.gl instanceof WebGL2RenderingContext)) throw new Error('no-webgl2');
+    return new SplatRenderer(renderer as Renderer, splats, bones);
+  }
+
+  get canvas() {
+    return this.renderer.canvas as HTMLCanvasElement;
+  }
+
+  /** The plate's width in art pixels; its height is always 264. */
+  resize(width: number) {
+    if (width === this.width) return;
+    this.width = width;
+    this.renderer.resize(width, ART_HEIGHT);
+    this.out.resize(width, ART_HEIGHT);
+    this.scratch.resize(width, ART_HEIGHT);
+    this.view.width = width;
+    this.view.height = ART_HEIGHT;
+    this.view.passes = [...this.view.passes]; // rebuild the graph at the new size
+  }
+
+  pose(pose: Pose, lift: V3 = [0, 0, 0]) {
+    this.bones.bones.forEach((b, i) => {
+      const p = b.parent >= 0 ? this.bones.bones[b.parent]!.head : [0, 0, 0];
+      const q: Q = pose[b.name] ?? [0, 0, 0, 1];
+      const off = b.parent < 0 ? lift : [0, 0, 0];
+      this.skeleton.setLocalTRS(i, b.head[0] - p[0]! + off[0]!, b.head[1] - p[1]! + off[1]!, b.head[2] - p[2]! + off[2]!, q[0], q[1], q[2], q[3]);
+    });
+  }
+
+  draw(v: View) {
+    const f = (this.framing = frame(SHOTS[v.shot], this.bones.height, v.pixels, this.width, ART_HEIGHT, v.turn, v.lift));
+    const cam = this.view.camera;
+    cam.mode = f.mode;
+    cam.fov = f.fov;
+    cam.orthographicSize = f.orthographicSize;
+    cam.near = f.near;
+    cam.far = f.far;
+    cam.position.set(...f.position);
+    cam.lookAt({ x: f.target[0], y: f.target[1], z: f.target[2] });
+
+    const dir = lightDirection(v.light);
+    const h = this.bones.height;
+    this.light.position.set(dir[0] * h * 4, dir[1] * h * 4, dir[2] * h * 4);
+    this.light.lookAt({ x: 0, y: h * 0.4, z: 0 });
+
+    const depth = new Float32Array([f.near, f.far, f.mode === 'orthographic' ? 1 : 0, 0]);
+    const s = this.uniforms.shade.uniforms as Record<string, unknown>;
+    (this.uniforms.vote.uniforms as Record<string, unknown>).uArt = new Float32Array([this.width, ART_HEIGHT]);
+    (this.uniforms.vote.uniforms as Record<string, unknown>).uDepth = depth;
+    s.uArt = new Float32Array([this.width, ART_HEIGHT]);
+    s.uDepth = depth;
+    s.uLight = new Float32Array([...dir, 0.22]);
+    s.uShadow = v.shadow ? 1 : 0;
+    s.uLines = v.lines ? 1 : 0;
+    s.uTidy = v.tidy ? 1 : 0;
+    s.uDebug = DEBUG[v.debug];
+    this.uniforms.vote.update();
+    this.uniforms.shade.update();
+    this.material.data.renderSize = [this.width * SAMPLES, ART_HEIGHT * SAMPLES];
+    this.material.data.hidePart = v.ground ? -1 : partId('ground');
+
+    this.renderer.render({ container: this.sceneStage, target: this.scratch, clear: true });
+    this.renderer.render({ container: this.screen, clear: true });
+  }
+
+  /** The art pixels as last drawn, top row first, RGBA. */
+  pixels() {
+    const p = this.renderer.extract.pixels(this.out);
+    return { width: p.width, height: p.height, data: p.pixels };
+  }
+
+  /** The camera's view-projection matrix (column-major) as last drawn, so a test can rasterise its own mask. */
+  camera() {
+    return { viewProjection: Array.from(this.view.camera.viewProjection.elements), framing: this.framing, width: this.width, height: ART_HEIGHT };
+  }
+
+  counters() {
+    return {
+      splats: this.splats.count,
+      vertices: this.vertices,
+      geometryBytes: this.geometryBytes,
+      shadowMap: this.view.shadowQuality === 'low' ? 512 : 1024,
+      colourAttachments: 3,
+      floatTargets: 0,
+      sceneTarget: [this.width * SAMPLES, ART_HEIGHT * SAMPLES],
+    };
+  }
+}
+
+function engineSkeleton(sk: SkeletonData): Skeleton {
+  const n = sk.bones.length;
+  const ibm = new Float32Array(n * 16);
+  sk.bones.forEach((b, i) => ibm.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -b.head[0], -b.head[1], -b.head[2], 1], i * 16));
+  return new Skeleton({
+    parent: Int16Array.from(sk.bones.map((b) => b.parent)),
+    joints: Int16Array.from(sk.bones.map((_, i) => i)),
+    inverseBindMatrices: ibm,
+    labels: sk.bones.map((b) => b.name),
+  });
+}
+
