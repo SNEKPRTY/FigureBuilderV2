@@ -74,33 +74,33 @@ const platePng = async (page: Page) =>
     'base64',
   );
 
+// One test for all 12, so a missing picture does not stop the rest from being recorded (CI runs with --bail).
 describe('approved pictures', () => {
-  test('the plate in 3 views at 3 sizes', async () => {
+  test('the plate in 3 views at 3 sizes, and the whole screen on 3 devices', async () => {
+    const failed: string[] = [];
+    const note = (e: unknown) => failed.push(String(e).split('\n')[0]!);
     const { context, page } = await open(browser, served.url, 'computer');
     try {
       await ready(page);
-      const failed: string[] = [];
       for (const shot of ['front', 'angle', 'above'])
         for (const pixels of [110, 165, 220]) {
           await page.evaluate((v) => (window as any).__look.show(v, 'stand'), { shot, pixels, light: 7 });
-          await compare(page, `plate-${shot}-${pixels}`, await platePng(page)).catch((e) => failed.push(String(e).split('\n')[0]!));
+          await compare(page, `plate-${shot}-${pixels}`, await platePng(page)).catch(note);
         }
-      expect(failed).toEqual([]);
     } finally {
       await context.close();
     }
-  }, 120_000);
-
-  for (const size of Object.keys(sizes) as SizeName[])
-    test(`the whole screen on a ${size}`, async () => {
+    for (const size of Object.keys(sizes) as SizeName[]) {
       const { context, page } = await open(browser, served.url, size);
       try {
         await ready(page);
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(300);
-        await compare(page, `screen-${size}`, await page.screenshot({ fullPage: true }));
+        await compare(page, `screen-${size}`, await page.screenshot({ fullPage: true })).catch(note);
       } finally {
         await context.close();
       }
-    }, 60_000);
+    }
+    expect(failed).toEqual([]);
+  }, 180_000);
 });
