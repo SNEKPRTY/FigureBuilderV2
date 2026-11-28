@@ -8,7 +8,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Look test, pull request A: CI runs the browser tests (workflow change, under the standing permission of 2026-11-28) | 3 | the spec's audit | merged (#4 at 1915043) |
 | Look test, pull request B, the build (spec section 8, 10 units): converted base body as pixel-art gaussians in PixiJS, skinned to a pose, DUEL ramps, selective outlines, key light, cast shadow, desktop and phone | 2 | pull request A | building (draft #6) |
 | CI cleanup from the #4 review: pin bun in every job, fetch only the journey times, read exactly each piece's ran.txt, no job for an empty piece | 3 | nothing | merged (#7 at a3ae52b) |
-| Look test 2, the stylized pair, spec and plan (staged path): a man and a woman of our own, from owner-approved reference sheets, with hair, clothes and painted faces (`docs/superpowers/specs/2026-11-28-look-test-2-design.md`) | 1 | nothing | in review (plan audit next) |
+| Look test 2, the stylized pair, spec and plan (staged path): a man and a woman of our own, from owner-approved reference sheets, with hair, clothes and painted faces (`docs/superpowers/specs/2026-11-28-look-test-2-design.md`) | 1 | nothing | merged (#10; plan audit passed at fc77c0f) |
 | Look test 2, unit 1, sheets: test fal models, three candidate sheets for each character, the owner picks (spec section 8) | 2 | the look test 2 spec's audit | waiting |
 | The owner picks a sheet for the man and for the woman | 1 | look test 2 unit 1 | waiting |
 | Look test 2, unit 2, band map and ramp table: shading by style, behind `?style=`; ramps as a table any character can fill | 2 | the look test build (#6) | waiting |
