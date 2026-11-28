@@ -22,7 +22,7 @@ vec3 octDecode(vec2 e) {
   return normalize(n);
 }
 
-Cell cellAt(vec2 c) {
+Cell rawCell(vec2 c) {
   Cell r;
   if (c.x < 0.0 || c.y < 0.0 || c.x >= uArt.x || c.y >= uArt.y) { r.solid = false; return r; }
   vec2 uv = (c + 0.5) / uArt;
@@ -35,6 +35,16 @@ Cell cellAt(vec2 c) {
   r.n = octDecode(b.rg);
   float t = (floor(b.b * 255.0 + 0.5) * 256.0 + floor(b.a * 255.0 + 0.5)) / 65535.0;
   r.dist = uDepth.x + t * (uDepth.y - uDepth.x);
+  return r;
+}
+
+// Tidy also fills a lone hole: an empty pixel with solid pixels on all four sides takes the one above, so
+// neither it nor its neighbours draw an edge there.
+Cell cellAt(vec2 c) {
+  Cell r = rawCell(c);
+  if (r.solid || uTidy < 0.5) return r;
+  Cell up = rawCell(c + vec2(0.0, -1.0));
+  if (up.solid && rawCell(c + vec2(0.0, 1.0)).solid && rawCell(c + vec2(1.0, 0.0)).solid && rawCell(c + vec2(-1.0, 0.0)).solid) return up;
   return r;
 }
 

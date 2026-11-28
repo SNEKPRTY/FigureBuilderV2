@@ -40,6 +40,22 @@ describe('one art-pixel grid', () => {
           // Layout keeps 1/64 of a CSS pixel, so allow a twentieth of a device pixel.
           for (const [got, want] of [[r.dw, r.w * m], [r.dh, r.h * m], [r.x, Math.round(r.x)], [r.y, Math.round(r.y)]])
             expect(Math.abs(got! - want!)).toBeLessThan(0.05);
+          // The canvas shows the art pixels as drawn, one to one.
+          const same = await page.evaluate(() => {
+            const c = document.querySelector('canvas')!;
+            const copy = document.createElement('canvas');
+            copy.width = c.width;
+            copy.height = c.height;
+            const g = copy.getContext('2d')!;
+            g.drawImage(c, 0, 0);
+            const shown = g.getImageData(0, 0, c.width, c.height).data;
+            const art = (window as any).__look.pixels().data as Uint8ClampedArray;
+            let off = 0;
+            for (let i = 0; i < art.length; i += 4)
+              if (art[i + 3] !== shown[i + 3] || (art[i + 3] && (art[i] !== shown[i] || art[i + 1] !== shown[i + 1] || art[i + 2] !== shown[i + 2]))) off++;
+            return off;
+          });
+          expect(same, 'pixels on the canvas that differ from the art').toBe(0);
         } finally {
           await context.close();
         }

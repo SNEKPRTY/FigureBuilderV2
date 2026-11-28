@@ -63,7 +63,8 @@ export class LookCamera {
     });
     let frame = 0, last = 0;
     const tick = (now: number) => {
-      const moving = this.klipp.update(last ? (now - last) / 1000 : 0);
+      // Klipp moves only on a frame with time in it, so the first frame after a rest counts as one 60th.
+      const moving = this.klipp.update(last ? Math.min((now - last) / 1000, 0.1) : STEP);
       last = now;
       onMove();
       frame = moving ? requestAnimationFrame(tick) : 0;

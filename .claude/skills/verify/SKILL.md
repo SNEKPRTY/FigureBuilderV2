@@ -25,13 +25,17 @@ It is ready when `curl -sf http://localhost:4173/` answers 200. Last clean start
 
 Open it in a real browser: the Chromium and Playwright the container already has (`require('playwright')`, then `chromium.launch()`), at the sizes the change affects (see "Shoot what the change touches" in `visual-check`). Tap, click, type and press keys the way a person would, and find things by their label or role. Take a screenshot at deviceScaleFactor 1 for your own check, and save it in the scratchpad, never in the repo. The main screen, what it shows and how to use it:
 
-The start page: a heading "FigureBuilder" and one line of text. There is nothing to press yet; the look test adds the viewport.
+The start page is the look test: a heading "Look test", the plate (a box named "Body. Drag or use the arrow keys to turn." that shows a pixel-art body on a ground disc), and beside it (computer) or under it (phone) the switches: View (Front, Angle, Above), Pose (Stand, Arms, Crouch), a Light slider, Size (Small, Medium, Big), and ticks for Lines, Shadow, Tidy and Show speed, then the "Combination 321" swatch card. The plate says "Loading" first, then shows the body; `window.__look.state` turns `ready`. Headless Chromium needs `--enable-unsafe-swiftshader` for WebGL2. `?pose=guard` opens it in the tests' guard pose, which has no button.
 
 ## The journeys
 
 One line each, from a person's side: where it starts, the steps, and what they see at the end.
 
-- None yet. The first journey comes with the wizard mockups (queue).
+- Turn the body: open the page, drag across the plate; the body turns. Click the plate, press the left and right arrows: it turns 15 degrees a press; up and down tilt the camera.
+- Change the look: pick Angle, then Above; pick Arms, then Crouch; slide Light from end to end; pick Small, Medium, Big. The picture changes each time and every pixel stays a flat colour from the ramps.
+- Switch the layers: untick Lines, Shadow and Tidy one at a time; the outlines, the cast shadows and the lone pixels come and go.
+- Check the speed: tick Show speed; the plate shows frames a second, how long the first picture took and how long it takes to answer.
+- When it fails: block `/look/body.splats` (Playwright `page.route`) and the plate says "The body didn't load." with Try again; launch Chromium with `--disable-webgl2` and it says "This browser can't draw the body."
 
 ## Stop it
 

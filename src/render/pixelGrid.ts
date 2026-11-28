@@ -28,10 +28,12 @@ export function watchGrid(box: HTMLElement, canvas: HTMLCanvasElement, onWidth: 
   const apply = (devW: number, devH: number) => {
     const dpr = devicePixelRatio;
     const g = gridFor(devW, devH, dpr);
-    // The box itself may sit between device pixels; move the canvas so its own corner lands on one.
+    // The box itself may sit between device pixels; move the canvas so its own corner lands on one. The canvas
+    // is placed from inside the box's border, so that is where its offsets start.
     const at = box.getBoundingClientRect();
     const snap = (start: number, offset: number) => (Math.round((start + offset) * dpr) / dpr - start).toFixed(6);
-    Object.assign(canvas.style, { width: `${g.cssWidth}px`, height: `${g.cssHeight}px`, left: `${snap(at.left, g.left)}px`, top: `${snap(at.top, g.top)}px` });
+    const left = snap(at.left + box.clientLeft, g.left), top = snap(at.top + box.clientTop, g.top);
+    Object.assign(canvas.style, { width: `${g.cssWidth}px`, height: `${g.cssHeight}px`, left: `${left}px`, top: `${top}px` });
     if (g.width !== last) onWidth((last = g.width));
   };
   const observer = new ResizeObserver(([entry]) => {

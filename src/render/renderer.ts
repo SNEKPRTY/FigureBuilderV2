@@ -9,6 +9,7 @@ import type { SplatSet } from '../model/splats';
 import { frame, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
 import { splatGeometry } from './geometry';
 import { LookPass, lookUniforms } from './lookPass';
+import { idsOutput, nrmOutput } from './outputs';
 import { LookCamera } from './klippCamera';
 import { DEBUG } from './passes/shade';
 import { splatMaterial } from './splatMaterial';
@@ -28,12 +29,14 @@ export type View = {
 
 export const ART_HEIGHT = 264;
 export const SAMPLES = 2;
+const SCENE_OUTPUTS = [idsOutput, nrmOutput];
 
 export class SplatRenderer {
   readonly view: View3D;
-  private readonly out: RenderTexture;
+  private out: RenderTexture;
   private readonly scratch: RenderTexture;
   private readonly screen = new Container();
+  private sprite!: Sprite;
   private readonly sceneStage = new Container();
   private readonly uniforms = lookUniforms();
   private readonly skeleton: Skeleton;
@@ -53,7 +56,7 @@ export class SplatRenderer {
   ) {
     this.out = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1, scaleMode: 'nearest' });
     this.scratch = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1 });
-    this.screen.addChild(new Sprite(this.out));
+    this.screen.addChild(this.sprite = new Sprite(this.out));
     this.view = new View3D({
       width: this.width,
       height: ART_HEIGHT,
@@ -96,11 +99,21 @@ export class SplatRenderer {
     if (width === this.width) return;
     this.width = width;
     this.renderer.resize(width, ART_HEIGHT);
-    this.out.resize(width, ART_HEIGHT);
+    // A new texture and sprite: a resized one keeps its first frame, and the sprite squeezed the plate into it.
+    const old = this.out;
+    this.out = RenderTexture.create({ width, height: ART_HEIGHT, resolution: 1, scaleMode: 'nearest' });
+    this.sprite.destroy();
+    this.screen.addChild((this.sprite = new Sprite(this.out)));
+    old.destroy(true);
     this.scratch.resize(width, ART_HEIGHT);
     this.view.width = width;
     this.view.height = ART_HEIGHT;
     this.view.passes = [...this.view.passes]; // rebuild the graph at the new size
+  }
+
+  /** A 512 shadow map for a plate under 400 CSS pixels wide, else 1024 (spec 5.7). */
+  shadowLow(low: boolean) {
+    this.view.shadowQuality = low ? 'low' : 'medium';
   }
 
   pose(pose: Pose, lift: V3 = [0, 0, 0]) {
@@ -167,10 +180,12 @@ export class SplatRenderer {
       splats: this.splats.count,
       vertices: this.vertices,
       geometryBytes: this.geometryBytes,
-      shadowMap: this.view.shadowQuality === 'low' ? 512 : 1024,
-      colourAttachments: 3,
-      floatTargets: 0,
-      sceneTarget: [this.width * SAMPLES, ART_HEIGHT * SAMPLES],
+      // The engine's presets: low 512, medium 1024 (high 2048 is never used).
+      shadowMap: ({ low: 512, medium: 1024, high: 2048 } as Record<string, number>)[String(this.view.shadowQuality)] ?? 0,
+      // The scene's own colour plus the outputs the look pass asks for.
+      colourAttachments: 1 + SCENE_OUTPUTS.length,
+      floatTargets: SCENE_OUTPUTS.filter((o) => String(o.format).includes('float')).length,
+      sceneTarget: [this.view.width * Number(this.view.resolution), this.view.height * Number(this.view.resolution)],
     };
   }
 }

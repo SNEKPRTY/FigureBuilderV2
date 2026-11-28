@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { gridFor } from '../../src/look/pixelGrid';
+import { gridFor } from '../../src/render/pixelGrid';
 
 describe('the pixel grid (spec 5.6)', () => {
   test('a whole number of device pixels per art pixel, and a plate 240 to 352 wide', () => {
