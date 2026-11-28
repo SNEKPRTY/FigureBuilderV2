@@ -16,3 +16,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-11-28 22:11 UTC: For look test 2, scripts now and screens later: fal makes the sheets, the owner approves them, Claude builds body, hair and clothes from them by script.
 - 2026-11-28 22:18 UTC: The test characters are the man and the woman in the owner's four input pictures (a head turnaround and an outfit each), kept in the project's files.
 - 2026-11-28 22:19 UTC: Stylized shading is two tones and a thin middle tone. Outlines stay thin and on the shadow side only, as the brief says.
+- 2026-11-28 (time not recorded; passed on by the coordinator): Resolve every thread as soon as its work is complete.

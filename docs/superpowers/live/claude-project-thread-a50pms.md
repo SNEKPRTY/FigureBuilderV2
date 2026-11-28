@@ -1,4 +1,4 @@
-- Current task: look test 2 spec and plan (`docs/superpowers/specs/2026-11-28-look-test-2-design.md`), written, waiting for its plan audit.
-- Last commit: `a3ae52b` (main; the spec commit follows), 2026-11-28 22:25 UTC.
-- Next step: a fresh session audits the plan; this session fixes what it finds, then the spec merges on green.
+- Current task: look test 2 spec and plan (`docs/superpowers/specs/2026-11-28-look-test-2-design.md`), draft pull request 10, in its plan audit.
+- Last commit: `059b13e`, 2026-11-28 22:28 UTC.
+- Next step: fix what the plan audit finds, the same auditor rechecks, then mark ready and merge on green.
 - Open decisions: none. The owner's sheet picks come in unit 1.
