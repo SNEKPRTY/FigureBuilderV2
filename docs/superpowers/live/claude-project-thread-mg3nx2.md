@@ -1,4 +1,4 @@
-- Current task: look test, pull request B (spec section 8), unit 7 done: ramp-coloured outlines (AC12), selective outlines (AC13).
-- Last commit: c9770d7 (2026-11-28 20:58 UTC)
-- Next step: unit 8, poses and the Klipp camera (AC14, AC15); posed shoulders show single-pixel holes.
-- Open decisions: none. Deviations for the PR body: disc 0.66h cut at 1.5 (not 5.3's 0.33h); silhouette lines chosen by the way the edge faces the light on the plate (not by step), as AC13 needs.
+- Current task: look test, pull request B (spec section 8), unit 8 done: poses (AC14), Klipp camera, sizes and margins (AC15 but drag and keys).
+- Last commit: 4818b61 (2026-11-28 21:08 UTC)
+- Next step: unit 9, the screen per spec section 6 with its states, drag and arrow keys, speed readout, verify skill.
+- Open decisions: none. PR body deviations: disc 0.66h cut at 1.5; lines by edge facing on the plate; framing 2% fit (PERSPECTIVE_FIT); Klipp gives the transform, the lens comes from the framing.

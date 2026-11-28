@@ -9,6 +9,7 @@ import type { SplatSet } from '../model/splats';
 import { frame, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
 import { splatGeometry } from './geometry';
 import { LookPass, lookUniforms } from './lookPass';
+import { LookCamera } from './klippCamera';
 import { DEBUG } from './passes/shade';
 import { splatMaterial } from './splatMaterial';
 
@@ -38,6 +39,8 @@ export class SplatRenderer {
   private readonly skeleton: Skeleton;
   private readonly light: DirectionalLight;
   private readonly material = splatMaterial();
+  /** The camera's orbit; a drag turns it, and `turnedView` reads the turn back. */
+  readonly look = new LookCamera();
   private width = 240;
   private framing!: Framing;
   readonly geometryBytes: number;
@@ -111,14 +114,8 @@ export class SplatRenderer {
 
   draw(v: View) {
     const f = (this.framing = frame(SHOTS[v.shot], this.bones.height, v.pixels, this.width, ART_HEIGHT, v.turn, v.lift));
-    const cam = this.view.camera;
-    cam.mode = f.mode;
-    cam.fov = f.fov;
-    cam.orthographicSize = f.orthographicSize;
-    cam.near = f.near;
-    cam.far = f.far;
-    cam.position.set(...f.position);
-    cam.lookAt({ x: f.target[0], y: f.target[1], z: f.target[2] });
+    this.look.aim(f);
+    this.look.copyTo(this.view.camera, f);
 
     const dir = lightDirection(v.light);
     const h = this.bones.height;
@@ -145,6 +142,13 @@ export class SplatRenderer {
 
     this.renderer.render({ container: this.sceneStage, target: this.scratch, clear: true });
     this.renderer.render({ container: this.screen, clear: true });
+  }
+
+  /** A view with the turn and tilt the orbit holds now, after a drag moved it. */
+  turnedView(v: View): View {
+    const { yaw, tilt } = this.look.angles();
+    const shot = SHOTS[v.shot];
+    return { ...v, turn: Math.round((((yaw - shot.yaw + 540) % 360) - 180) * 10) / 10, lift: Math.round((tilt - shot.tilt) * 10) / 10 };
   }
 
   /** The art pixels as last drawn, top row first, RGBA. */

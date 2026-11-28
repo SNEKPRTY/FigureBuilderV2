@@ -1,13 +1,28 @@
 // The body's outline as the camera sees it, rasterised in the test from the reshaped source mesh, so the
 // renderer's picture can be checked against something it did not draw (AC4).
 import { readSource, type Source } from '../../../src/convert/body';
+import { add, scale, transformPoint, type V3 } from '../../../src/lib/maths';
+import { skinMatrices, type Pose } from '../../../src/model/skeleton';
 
 let cached: Source | undefined;
 const source = () => (cached ??= readSource());
 
+/** The source mesh's vertices skinned to a pose with all of MakeHuman's weights, as the splats' weights try to match. */
+function posed(pose: Pose): V3[] {
+  const { positions, weights, skeleton } = source();
+  const m = skinMatrices(skeleton, pose);
+  return positions.map((p, v) => {
+    const ws = weights[v]!;
+    const total = ws.reduce((t, [, w]) => t + w, 0);
+    if (!total) return p;
+    return ws.reduce((acc, [b, w]) => add(acc, scale(transformPoint(m[b]!, p), w / total)), [0, 0, 0] as V3);
+  });
+}
+
 /** 1 where a pixel's centre falls inside a body triangle seen through `vp` (column-major), top row first. */
-export function sourceMask(vp: number[], width: number, height: number): Uint8Array {
-  const { positions, tris } = source();
+export function sourceMask(vp: number[], width: number, height: number, pose: Pose = {}): Uint8Array {
+  const { tris } = source();
+  const positions = posed(pose);
   const sx = new Float64Array(positions.length), sy = new Float64Array(positions.length);
   positions.forEach(([x, y, z], i) => {
     const w = vp[3]! * x + vp[7]! * y + vp[11]! * z + vp[15]!;

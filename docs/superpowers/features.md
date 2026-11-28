@@ -7,3 +7,4 @@ One line per journey a person can take, with the test that drives it. `tests/fea
 - See the plate sharp at any screen size and pixel ratio: `tests/journeys/grid.test.ts`
 - See outlines on the shadow side of the body, in its own colours: `tests/journeys/outline.test.ts`
 - See the body shaded by the key light, with cast shadows: `tests/journeys/shade.test.ts`
+- Pose the body and size it, and see it whole on the plate: `tests/journeys/camera.test.ts`

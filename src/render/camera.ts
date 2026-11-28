@@ -1,4 +1,7 @@
 // The three shots and their framing. The size setting moves the camera, never the pixel grid (spec 5.6).
+/** How much taller than the art pixels the body draws in the front shot, from the journey. */
+export const PERSPECTIVE_FIT = 1.02;
+
 export type ShotName = 'front' | 'angle' | 'above';
 
 export type Shot = {
@@ -16,6 +19,9 @@ export const SHOTS: Record<ShotName, Shot> = {
 };
 
 export type Framing = {
+  yaw: number; // degrees round the body, 0 in front, toward the body's left (+X) as it grows
+  tilt: number; // degrees above the horizon, clamped to -60..80
+  distance: number;
   position: [number, number, number];
   target: [number, number, number];
   mode: Shot['mode'];
@@ -30,14 +36,19 @@ export type Framing = {
  * looking at its middle, turned by the shot's yaw plus `turn` and tilted by its tilt plus `lift`.
  */
 export function frame(shot: Shot, height: number, pixels: number, width: number, plate: number, turn = 0, lift = 0): Framing {
-  const yaw = ((shot.yaw + turn) * Math.PI) / 180;
-  const tilt = (Math.max(-60, Math.min(80, shot.tilt + lift)) * Math.PI) / 180;
-  const worldPerPixel = height / pixels;
+  const yawDeg = shot.yaw + turn, tiltDeg = Math.max(-60, Math.min(80, shot.tilt + lift));
+  const yaw = (yawDeg * Math.PI) / 180, tilt = (tiltDeg * Math.PI) / 180;
+  // Measured, not derived: the feet stand nearer the camera than its target, and a disc's edge adds about a
+  // pixel, so at 1 the standing body came out 2.5% tall (AC15, tests/journeys/camera.test.ts).
+  const worldPerPixel = (height * PERSPECTIVE_FIT) / pixels;
   const target: [number, number, number] = [0, height * 0.5, 0];
   const viewHeight = plate * worldPerPixel;
   const distance = shot.mode === 'perspective' ? viewHeight / 2 / Math.tan(((shot.fov / 2) * Math.PI) / 180) : height * 3;
   const dir = [Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)];
   return {
+    yaw: yawDeg,
+    tilt: tiltDeg,
+    distance,
     position: [target[0] + dir[0]! * distance, target[1] + dir[1]! * distance, target[2] + dir[2]! * distance],
     target,
     mode: shot.mode,
