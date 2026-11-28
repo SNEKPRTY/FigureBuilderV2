@@ -1,0 +1,4 @@
+- Task: look test 2 unit 1, the fal.ai reference sheets (model test, three candidates per character, owner's pick).
+- Last commit: 1f44cf5 (2026-11-28T22:54:09Z)
+- Next: commit the owner's picks as man-sheet and woman-sheet with their records and the S2 test, then the review.
+- Open decisions: the owner's pick of one sheet for each character.
