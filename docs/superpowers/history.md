@@ -35,7 +35,7 @@
   - Backend: WebGL2 only for the look test.
   - Splat budget: 48,000 target, 64,000 cap.
   - Outline colour (owner, 2026-11-28 19:35 UTC): a line takes the dark end of the ramp of the material it is drawn on.
-  - Test screen colours (owner, 2026-11-28 19:35 UTC): plain cream and ink on the look test screen only, an exception to the Wada rule; Wada starts with the mockups.
+  - Test screen colours (owner, 2026-11-28 19:40 UTC, replacing plain cream and ink chosen at 19:35): Wada combination 321 from Volume 1 (Sulpher Yellow, Salvia Blue, Light Brown Drab, Deep Slate Olive), from mattdesl/dictionary-of-colour-combinations at `c142bd0`, on the look test screen only. Volume 2 is not readable online; the Volume 2 rule stands everywhere else.
   - Ported: only Spark's covariance projection, with its MIT notice; the rest is written fresh.
 
 ## Standing permissions
