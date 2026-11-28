@@ -1,0 +1,240 @@
+// The rule hooks in this folder, written from the rules in CLAUDE.md and `release` ("The hooks"). Each check gets one
+// case it refuses and one it lets through, run against a throwaway git repo with a stand-in `gh`. After changing a
+// hook, run them from the repo root: bun test ./.claude/hooks/
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, test } from 'vitest';
+
+const HOOKS = import.meta.dirname;
+// In a project the hooks sit in .claude/hooks/ and settings.json one folder up; in the kit's hooks/ folder, side by side.
+const SETTINGS = existsSync(join(HOOKS, 'settings.json')) ? join(HOOKS, 'settings.json') : join(HOOKS, '..', 'settings.json');
+const CLAUDE_MD = 'Every commit is authored by Ann <ann@example.com>. Pull requests end with "Requested by **Ann**".\n- Pull requests open: 3.\n- Flaky cap: 1.\n';
+const GOOD_BODY = '## Lane\n2\n\n## Acceptance criteria\n- works\n\n## Reaches\n- the home screen\n\nRequested by **Ann**';
+const FAKE_GH = `#!/usr/bin/env node
+const answers = JSON.parse(process.env.FAKE_GH || '{}');
+const args = process.argv.slice(2).join(' ');
+const key = Object.keys(answers).find((k) => args.startsWith(k));
+if (key === undefined) process.exit(1);
+process.stdout.write(answers[key]);
+`;
+
+let root: string; let repo: string; let bin: string;
+const sh = (cwd: string, cmd: string, ...args: string[]) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const g = (...args: string[]) => sh(repo, 'git', ...args);
+const write = (path: string, text: string) => { mkdirSync(join(repo, path, '..'), { recursive: true }); writeFileSync(join(repo, path), text); };
+const commit = (path: string, text: string, message = 'Change\n\nChecked: none (test)') => { write(path, text); g('add', '-A'); g('commit', '-q', '-m', message); return g('rev-parse', 'HEAD'); };
+const config = (changes: Record<string, object> = {}) => {
+  const rules = JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8'));
+  for (const key of Object.keys(rules)) if (rules[key].mode) rules[key].mode = 'enforce';
+  for (const [key, value] of Object.entries(changes)) rules[key] = { ...rules[key], ...value };
+  write('.claude/hooks/rules.json', JSON.stringify(rules));
+};
+
+function hook(input: object, gh: Record<string, unknown> = {}, cwd = repo) {
+  const answers = Object.fromEntries(Object.entries(gh).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
+  const r = spawnSync('node', [join(repo, '.claude/hooks/rules.mjs')], {
+    input: JSON.stringify({ cwd, ...input }), encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PROJECT_DIR: repo, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: JSON.stringify(answers) },
+  });
+  return { status: r.status, text: `${r.stdout}${r.stderr}` };
+}
+const bash = (command: string, gh: Record<string, unknown> = {}) => hook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }, gh);
+const refused = (r: { status: number | null }) => r.status === 2;
+const AS_ANN = 'git -c user.name=Ann -c user.email=ann@example.com';
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'kit-hooks-'));
+  repo = join(root, 'repo'); bin = join(root, 'bin');
+  mkdirSync(repo); mkdirSync(bin);
+  writeFileSync(join(bin, 'gh'), FAKE_GH, { mode: 0o755 });
+  sh(root, 'git', 'init', '-q', '--bare', '-b', 'main', join(root, 'o', 'r.git'));
+  g('init', '-q', '-b', 'main');
+  g('config', 'user.name', 'Ann'); g('config', 'user.email', 'ann@example.com');
+  g('remote', 'add', 'origin', join(root, 'o', 'r.git'));
+  for (const f of ['rules.mjs', 'launch.mjs', 'check.mjs']) { mkdirSync(join(repo, '.claude/hooks'), { recursive: true }); copyFileSync(`${HOOKS}/${f}`, join(repo, '.claude/hooks', f)); }
+  copyFileSync(SETTINGS, join(repo, '.claude/settings.json'));
+  write('CLAUDE.md', CLAUDE_MD);
+  config();
+  commit('README.md', 'hi\n');
+  g('push', '-q', 'origin', 'main');
+  g('checkout', '-q', '-b', 'feature');
+});
+
+describe('commits', () => {
+  test('identity: the author and committer are the one CLAUDE.md names', () => {
+    expect(refused(bash('git -c user.email=bob@example.com commit -m "x\n\nChecked: lint"'))).toBe(true);
+    expect(refused(bash(`${AS_ANN} commit -m "x\n\nChecked: lint"`))).toBe(false);
+  });
+  test('attribution: no Claude co-author line', () => {
+    expect(refused(bash(`${AS_ANN} commit -m "x\n\nChecked: lint\nCo-Authored-By: Claude <noreply@anthropic.com>"`))).toBe(true);
+  });
+  test('checked: every commit carries a Checked: line, also through a heredoc', () => {
+    expect(refused(bash(`${AS_ANN} commit -m "x"`))).toBe(true);
+    expect(refused(bash(`${AS_ANN} commit -m "$(cat <<'EOF'\nx\n\nChecked: unit tests\nEOF\n)"`))).toBe(false);
+    expect(refused(bash(`${AS_ANN} commit -F - <<'EOF'\nx\n\nChecked: none (docs)\nEOF`))).toBe(false);
+  });
+  test('bypassFlags: no --no-verify', () => {
+    expect(refused(bash(`${AS_ANN} commit --no-verify -m "x\n\nChecked: lint"`))).toBe(true);
+  });
+  test('liveState: the live file keeps its four lines', () => {
+    write('docs/superpowers/live/feature.md', 'Task: x\nLast commit: abc\n');
+    expect(refused(bash(`${AS_ANN} commit -m "x\n\nChecked: lint"`))).toBe(true);
+    write('docs/superpowers/live/feature.md', 'Task: x\nLast commit: abc\nNext step: y\nOpen decisions: none\n');
+    expect(refused(bash(`${AS_ANN} commit -m "x\n\nChecked: lint"`))).toBe(false);
+  });
+  test('flakyCap: more open flakes than the cap pauses feature work, not flake fixes', () => {
+    write('docs/superpowers/flaky/a.md', 'Cause: race\n'); write('docs/superpowers/flaky/b.md', 'Cause: state\n');
+    g('add', 'docs'); g('commit', '-q', '-m', 'flakes');
+    write('src/x.ts', 'x'); g('add', 'src');
+    expect(refused(bash(`${AS_ANN} commit -m "x\n\nChecked: lint"`))).toBe(true);
+    write('docs/superpowers/flaky/b.md', 'Cause: state\nClosed: fixed in abc\n'); g('add', 'docs');
+    expect(refused(bash(`${AS_ANN} commit -m "x\n\nChecked: lint"`))).toBe(false);
+  });
+  test('observe: a check in observe lets the call through and the next PostToolUse shows it', () => {
+    config({ checked: { mode: 'observe' } });
+    expect(refused(bash(`${AS_ANN} commit -m "x"`))).toBe(false);
+    const after = hook({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'true' } });
+    expect(after.text).toContain('Observe (not blocking yet)');
+    expect(after.text).toContain('Checked: line');
+  });
+});
+
+describe('pushes', () => {
+  test('forcePush: never force-push', () => {
+    expect(refused(bash('git push -f origin feature'))).toBe(true);
+    expect(refused(bash('git push origin +feature'))).toBe(true);
+    expect(refused(bash('git push -u origin feature'))).toBe(false);
+  });
+  test('defaultBranchPush: never push to main', () => {
+    expect(refused(bash('git push origin HEAD:main'))).toBe(true);
+    g('checkout', '-q', 'main');
+    expect(refused(bash('git push'))).toBe(true);
+  });
+  test('a command in another repo is left to that repo\'s hooks', () => {
+    const other = join(root, 'other'); mkdirSync(other); sh(other, 'git', 'init', '-q');
+    expect(refused(bash(`cd ${other} && git push -f origin x`))).toBe(false);
+  });
+});
+
+describe('pull requests', () => {
+  const create = (flags: string, body = GOOD_BODY, open = 0) =>
+    bash(`gh pr create ${flags} --body-file - <<'EOF'\n${body}\nEOF`, { 'pr list': Array.from({ length: open }, (_, n) => ({ number: n })) });
+  test('prBody: Lane, Acceptance criteria, Reaches and the last line', () => {
+    expect(refused(create('--draft'))).toBe(false);
+    expect(refused(create('--draft', GOOD_BODY.replace('## Reaches', '## Notes')))).toBe(true);
+    expect(refused(create('--draft', `${GOOD_BODY}\n🤖 Generated with Claude Code`))).toBe(true);
+  });
+  test('drafts: every pull request opens as a draft, except lane 1 on a private repo', () => {
+    expect(refused(create(''))).toBe(true);
+    const lane1 = GOOD_BODY.replace('## Lane\n2', '## Lane\n1');
+    expect(refused(bash(`gh pr create --body-file - <<'EOF'\n${lane1}\nEOF`, { 'pr list': [], 'repo view': 'false' }))).toBe(true);
+    expect(refused(bash(`gh pr create --body-file - <<'EOF'\n${lane1}\nEOF`, { 'pr list': [], 'repo view': 'true' }))).toBe(false);
+  });
+  test('openPrs: no new pull request at the limit', () => {
+    expect(refused(create('--draft', GOOD_BODY, 3))).toBe(true);
+    expect(refused(create('--draft', GOOD_BODY, 2))).toBe(false);
+  });
+  test('mergeMethod: a merge commit, never a squash, and no merging around gh pr', () => {
+    expect(refused(bash('gh pr merge 5 --squash'))).toBe(true);
+    expect(refused(bash('gh api -X PUT repos/o/r/pulls/5/merge'))).toBe(true);
+    expect(refused(bash(`gh api graphql -f query='mutation { mergePullRequest(input:{pullRequestId:"X"}) { clientMutationId } }'`))).toBe(true);
+    expect(refused(bash(`gh api graphql -f query='query { viewer { login } }'`))).toBe(false);
+    expect(refused(hook({ hook_event_name: 'PreToolUse', tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'o', repo: 'r', pullNumber: 5, merge_method: 'squash' } }, {}))).toBe(true);
+  });
+  test('the GitHub tools get the same checks: a draft on create, a PASS before ready', () => {
+    const mcp = (name: string, input: object, gh: Record<string, unknown> = {}) => hook({ hook_event_name: 'PreToolUse', tool_name: `mcp__github__${name}`, tool_input: { owner: 'o', repo: 'r', ...input } }, gh);
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: false }, { 'pr list': [], 'repo view': 'false' }))).toBe(true);
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, { 'pr list': [] }))).toBe(false);
+    const head = commit('src/a.ts', 'a');
+    const view = (comments: string[]) => ({ 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [], comments: comments.map((body) => ({ body, createdAt: '2026-01-01T00:00:00Z' })) } });
+    expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, view([])))).toBe(true);
+    expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, view([`${head.slice(0, 7)} PASS`])))).toBe(false);
+  });
+  test('bypassFlags: no --admin merge', () => {
+    expect(refused(bash('gh pr merge 5 --merge --admin'))).toBe(true);
+  });
+});
+
+describe('ready and merge', () => {
+  const view = (head: string, comments: string[], extra: object = {}) => ({
+    'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [],
+      comments: comments.map((body, n) => ({ body, createdAt: `2026-01-0${n + 1}T00:00:00Z` })), ...extra },
+  });
+  test('prFlow: lane 2 needs the newest verdict on the head to be a PASS', () => {
+    const a = commit('src/a.ts', 'a');
+    expect(refused(bash('gh pr ready 5', view(a, [`**${a.slice(0, 7)} PASS**`])))).toBe(false);
+    expect(refused(bash('gh pr ready 5', view(a, [`${a.slice(0, 7)} PASS`, `${a.slice(0, 7)} FAIL: 1 important`])))).toBe(true);
+    expect(refused(bash('gh pr ready 5', view(a, ['Looks good, PASS'])))).toBe(true);
+  });
+  test('prFlow: a PASS carries through notes-only commits and clean merges of main, not code', () => {
+    const a = commit('src/a.ts', 'a');
+    const notes = commit('docs/superpowers/progress.md', 'p');
+    expect(refused(bash('gh pr ready 5', view(notes, [`${a.slice(0, 7)} PASS`])))).toBe(false);
+    g('checkout', '-q', 'main'); commit('main.txt', 'm'); g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'feature');
+    g('merge', '-q', '--no-edit', 'main');
+    expect(refused(bash('gh pr ready 5', view(g('rev-parse', 'HEAD'), [`${a.slice(0, 7)} PASS`])))).toBe(false);
+    const code = commit('src/b.ts', 'b');
+    expect(refused(bash('gh pr ready 5', view(code, [`${a.slice(0, 7)} PASS`])))).toBe(true);
+  });
+  test('liveState: the live file is gone before the review', () => {
+    const head = commit('docs/superpowers/live/feature.md', 'Task: x\nLast commit: a\nNext step: b\nOpen decisions: none\n');
+    expect(refused(bash('gh pr ready 5', view(head, [`${head.slice(0, 7)} PASS`])))).toBe(true);
+  });
+  test('pictures: a merge that changes pictures needs their approval in history.md on main', () => {
+    const head = commit('tests/golden/home.png', 'png');
+    const files = { files: [{ path: 'tests/golden/home.png' }] };
+    expect(refused(bash('gh pr merge 5 --merge', view(head, [`${head.slice(0, 7)} PASS`], files)))).toBe(true);
+    g('checkout', '-q', 'main');
+    commit('docs/superpowers/history.md', `## Approved screens\n- Home, #5 at ${head.slice(0, 7)}\n`);
+    g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'feature');
+    expect(refused(bash('gh pr merge 5 --merge', view(head, [`${head.slice(0, 7)} PASS`], files)))).toBe(false);
+  });
+});
+
+describe('finishing', () => {
+  const check = (cmd: string[]) => spawnSync('node', [join(repo, '.claude/hooks/check.mjs'), 'unit', '--', ...cmd], { cwd: repo, encoding: 'utf8' });
+  test('testsPass: Stop refuses while the last recorded check failed, and lets go when the platform says a stop hook is active', () => {
+    expect(check(['false']).status).toBe(1);
+    expect(refused(hook({ hook_event_name: 'Stop' }))).toBe(true);
+    expect(refused(hook({ hook_event_name: 'Stop', stop_hook_active: true }))).toBe(false);
+    expect(check(['true']).status).toBe(0);
+    expect(refused(hook({ hook_event_name: 'Stop' }))).toBe(false);
+  });
+  test('check.mjs records a command that cannot start as failed', () => {
+    expect(check(['no-such-command-here', 'x']).status).toBe(127);
+    expect(JSON.parse(readFileSync(join(repo, '.git/rules-checks.json'), 'utf8')).at(-1)).toMatchObject({ name: 'unit', ok: false });
+  });
+});
+
+describe('setup', () => {
+  const script = () => join(repo, '.claude/hooks/rules.mjs');
+  test('--check reports the blanks left and passes once they are filled', () => {
+    write('CLAUDE.md', CLAUDE_MD.replace('Ann <', '[COMMIT AUTHOR] <'));
+    const r = spawnSync('node', [script(), '--check'], { cwd: repo, encoding: 'utf8' });
+    expect([r.status, r.stdout]).toEqual([1, expect.stringContaining('[COMMIT AUTHOR]')]);
+    write('CLAUDE.md', CLAUDE_MD);
+    expect(spawnSync('node', [script(), '--check'], { cwd: repo, encoding: 'utf8' }).stdout).toContain('No blank left.');
+  });
+  test('--install-user adds the launcher once and keeps other settings; the launcher runs the repo below', () => {
+    const home = mkdtempSync(join(tmpdir(), 'kit-home-'));
+    mkdirSync(join(home, '.claude')); writeFileSync(join(home, '.claude/settings.json'), JSON.stringify({ env: { A: '1' } }));
+    const install = () => spawnSync('node', [script(), '--install-user'], { encoding: 'utf8', env: { ...process.env, HOME: home } }).stdout;
+    expect(install()).toContain('Installed');
+    expect(install()).toContain('already');
+    const settings = JSON.parse(readFileSync(join(home, '.claude/settings.json'), 'utf8'));
+    expect(settings.env).toEqual({ A: '1' });
+    expect(settings.hooks.PreToolUse).toHaveLength(1);
+    const launched = spawnSync('node', [join(home, '.claude/hooks/kit-rules-launch.mjs')], {
+      input: JSON.stringify({ cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'cd repo && git push -f origin feature' } }), encoding: 'utf8',
+    });
+    expect(launched.status).toBe(2);
+  });
+  test('--print-setup prints a script that installs the launcher with no repo below', () => {
+    const home = mkdtempSync(join(tmpdir(), 'kit-home-'));
+    const setup = spawnSync('node', [script(), '--print-setup'], { encoding: 'utf8' }).stdout;
+    expect(spawnSync('bash', ['-c', setup], { cwd: mkdtempSync(join(tmpdir(), 'kit-empty-')), env: { ...process.env, HOME: home } }).status).toBe(0);
+    expect(JSON.stringify(JSON.parse(readFileSync(join(home, '.claude/settings.json'), 'utf8')).hooks.Stop)).toContain('kit-rules-launch.mjs');
+  });
+});
