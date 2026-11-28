@@ -288,7 +288,9 @@ the device matrix: small phone 360 x 640, tablet 768 x 1024, computer 1440 x 900
   at the 3 sizes. Every control, the plate included, works with the keyboard alone and shows focus
   for keyboard focus only. Every word passes the
   drunk-grandma test. All text is English. *Journey for overlap and keyboard; the design round for
-  the words.*
+  the words.* Outside the plate, every colour on the screen is one of combination 321's four
+  (section 6), and text on the ground measures at least 7 to 1. *Journey reads the computed
+  colours and the contrast.*
 - AC18. States: while the body loads the plate says "Loading"; if the browser has no WebGL2 or the
   file fails to load, the plate says what happened and what to do next, and a "Try again" button
   reloads it. *Journey with WebGL2 turned off and with the file blocked.*
@@ -544,11 +546,23 @@ Small phone, 360 wide                 Computer, 1440 wide
                                                                              +-----------+
 ```
 
-Colours: `REVIEW.md` lets interface colours come only from a recorded combination in Wada's
-Volume 2, and this session has no copy of the book to take one from without inventing it. The
-owner's answer (D2, section 7): this one test screen is plain cream and ink, an exception to the
-rule, with every colour in one file (`src/look/colours.ts`) and no Wada name on it. The build's
-pull request names the exception for its reviewer.
+Colours (the owner's answer to D2, section 7): Wada combination 321 from Volume 1, read from the
+digitised dataset mattdesl/dictionary-of-colour-combinations at `c142bd0` (MIT), which is a
+digitisation and not the book. `REVIEW.md` and the brief name Volume 2; Volume 2's combinations
+are not published where a session can read them, so the owner allowed Volume 1 for this one test
+screen. The rules are not changed. The build's pull request names the exception for its reviewer.
+
+| Colour | Hex | Used for |
+|---|---|---|
+| Sulpher Yellow (the dataset's spelling) | `#f5ecc2` | The paper ground and the plate |
+| Deep Slate Olive | `#253122` | All text, borders, the chosen button; 11.5 to 1 on the ground (measured) |
+| Salvia Blue | `#97acc8` | Accent: the slider's knob, a ticked box |
+| Light Brown Drab | `#b59392` | Accent: the slider's track |
+
+Text is only ever Deep Slate Olive on Sulpher Yellow, or the reverse. The two accents never carry
+text. Every colour lives in one file, `src/look/colours.ts`, with the combination number in it.
+The screen shows the swatch card "Combination 321" with the four names, as the brief's section 12
+asks of every screen. No other colour is used outside the plate.
 
 ## 7. Boundaries
 
@@ -571,9 +585,9 @@ open.
 
 - **D1. Which ramp an outline takes.** Answered by the owner, 2026-11-28 19:35 UTC: the ramp of
   the material the line is drawn on. AC12 and 5.5 step 4 are written that way and stand.
-- **D2. The test screen's colours.** Answered by the owner, 2026-11-28 19:35 UTC: plain cream and
-  ink on this one test screen, an exception to the Wada rule. Wada combinations start with the
-  mockups.
+- **D2. The test screen's colours.** Answered by the owner, 2026-11-28 19:40 UTC, replacing the
+  answer of 19:35 (plain cream and ink): Wada combination 321 from Volume 1, as an exception for
+  this one test screen, because Volume 2 cannot be read online. Section 6 has the colours.
 
 ## 8. Plan
 
@@ -648,7 +662,7 @@ Progress: 0%
 - [ ] 9. The screen: AC17, AC18, AC20, AC21
 - [ ] 10. Pictures, comparison sheet, phone steps: AC16, AC22, AC23
 - [x] D1 answered by the owner: the ramp the line is drawn on
-- [x] D2 answered by the owner: plain cream and ink on this screen
+- [x] D2 answered by the owner: Wada combination 321 (Volume 1) on this screen
 - [ ] Review passed, design round done, pictures approved, merged
 
 ### Lessons carried
