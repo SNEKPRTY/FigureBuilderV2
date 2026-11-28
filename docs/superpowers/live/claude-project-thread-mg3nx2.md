@@ -1,0 +1,4 @@
+- Current task: look test, pull request B (spec section 8), unit 1: feature skeleton and the failing journey.
+- Last commit: 1915043 (2026-11-28 20:06 UTC)
+- Next step: architecture, features and AC19 tests; the failing look journey; then the engine spike.
+- Open decisions: none.
