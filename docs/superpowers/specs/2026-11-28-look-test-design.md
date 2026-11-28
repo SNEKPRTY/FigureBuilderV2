@@ -290,7 +290,8 @@ the device matrix: small phone 360 x 640, tablet 768 x 1024, computer 1440 x 900
   drunk-grandma test. All text is English. *Journey for overlap and keyboard; the design round for
   the words.* Outside the plate, every colour on the screen is one of combination 321's four
   (section 6), and text on the ground measures at least 7 to 1. *Journey reads the computed
-  colours and the contrast.*
+  colours and the contrast.* Control edges, the knob, the ticked state and the focus ring measure
+  at least 3 to 1 against their neighbours. *Journey, from the pixels.*
 - AC18. States: while the body loads the plate says "Loading"; if the browser has no WebGL2 or the
   file fails to load, the plate says what happened and what to do next, and a "Try again" button
   reloads it. *Journey with WebGL2 turned off and with the file blocked.*
@@ -555,12 +556,14 @@ screen. The rules are not changed. The build's pull request names the exception 
 | Colour | Hex | Used for |
 |---|---|---|
 | Sulpher Yellow (the dataset's spelling) | `#f5ecc2` | The paper ground and the plate |
-| Deep Slate Olive | `#253122` | All text, borders, the chosen button; 11.5 to 1 on the ground (measured) |
-| Salvia Blue | `#97acc8` | Accent: the slider's knob, a ticked box |
-| Light Brown Drab | `#b59392` | Accent: the slider's track |
+| Deep Slate Olive | `#253122` | All text; every control's border; the slider's knob outline; the tick mark; the focus ring; the chosen button. 11.5 to 1 on the ground (measured) |
+| Salvia Blue | `#97acc8` | Accent, a fill only, always inside an olive outline: the knob's inside, a ticked box's inside |
+| Light Brown Drab | `#b59392` | Accent, a fill only, always inside an olive outline: the slider's track |
 
 Text is only ever Deep Slate Olive on Sulpher Yellow, or the reverse. The two accents never carry
-text. Every colour lives in one file, `src/look/colours.ts`, with the combination number in it.
+text and never mark a state or an edge alone: against each other they measure 1.2 to 1, and
+against the ground about 2 to 1, too faint to see by. So a ticked box shows an olive tick, the
+knob and the track have olive outlines, and the focus ring is olive. Every colour lives in one file, `src/look/colours.ts`, with the combination number in it.
 The screen shows the swatch card "Combination 321" with the four names, as the brief's section 12
 asks of every screen. No other colour is used outside the plate.
 
