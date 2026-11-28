@@ -9,3 +9,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-11-28 18:58 UTC: Free pages.dev address.
 - 2026-11-28 18:58 UTC: Development Claude and fal.ai keys, capped at $50 a month.
 - 2026-11-28 18:58 UTC: Standing permission for CI workflow and D1 migration merges (after audit, review and green CI).
+- 2026-11-28 21:12 UTC: Wait for the owner's acceptance of the look test before milestone 2 mockups. Each plan unit runs as its own thread, in parallel where units don't depend on each other. (Owner's words: "wait until I accept the look, I meant more like each unit is it's own thread".)
