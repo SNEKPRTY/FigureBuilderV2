@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { deal, journeyFiles, piecesFromRules, readTimes } from '../../scripts/journey-pieces';
+import { deal, journeyFiles, matrixOf, piecesFromRules, readTimes } from '../../scripts/journey-pieces';
 
 const all = (pieces: string[][]) => pieces.flat().sort();
 
@@ -34,10 +34,20 @@ describe('dealing journeys into pieces', () => {
     expect(deal(['a', 'b', 'c', 'd'], times, 3)).toEqual(deal(['d', 'c', 'b', 'a'], times, 3));
   });
 
+  test('fills an empty piece before doubling up, even when files take no time', () => {
+    expect(deal(['a', 'b', 'c'], { a: 0, b: 0, c: 0 }, 6).filter((p) => p.length)).toHaveLength(3);
+  });
+
   test('every file lands in exactly one piece', () => {
     const files = Array.from({ length: 40 }, (_, i) => `j${i}`);
     const times = Object.fromEntries(files.map((f, i) => [f, (i * 7919) % 23]));
     expect(all(deal(files, times, 6))).toEqual([...files].sort());
+  });
+});
+
+describe('the CI matrix', () => {
+  test('starts no job for a piece with no journeys, and keeps the piece numbers', () => {
+    expect(matrixOf([['b'], [], ['a', 'c'], [], [], []])).toEqual([{ piece: 1, files: 'b' }, { piece: 3, files: 'a c' }]);
   });
 });
 

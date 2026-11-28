@@ -12,12 +12,17 @@ export function deal(files: string[], times: Times, count: number): string[][] {
   const order = [...files].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b));
   const pieces = Array.from({ length: count }, () => ({ files: [] as string[], total: 0 }));
   for (const f of order) {
-    const lightest = pieces.reduce((min, p) => (p.total < min.total ? p : min));
+    // Ties go to the piece with fewer files, so a piece is never left empty while another holds two.
+    const lightest = pieces.reduce((min, p) => (p.total < min.total || (p.total === min.total && p.files.length < min.files.length) ? p : min));
     lightest.files.push(f);
     lightest.total += cost(f);
   }
   return pieces.map((p) => p.files.sort());
 }
+
+/** The CI matrix: one job per piece that was dealt a journey, keeping each piece's number. */
+export const matrixOf = (pieces: string[][]) =>
+  pieces.map((files, i) => ({ piece: i + 1, files: files.join(' ') })).filter((p) => p.files);
 
 /** Per-file seconds from bun's junit reports: the outermost testsuite of each file carries its time. */
 export function readTimes(reports: string[]): Times {
@@ -65,6 +70,6 @@ if (import.meta.main) {
   const pieces = deal(journeyFiles(), times, count);
   console.log(Object.keys(times).length ? `Times from main for ${Object.keys(times).length} files.` : 'No times from main: dealt evenly.');
   pieces.forEach((p, i) => console.log(`Piece ${i + 1}: ${p.join(' ') || '(none)'}`));
-  const matrix = JSON.stringify(pieces.map((files, i) => ({ piece: i + 1, files: files.join(' ') })));
+  const matrix = JSON.stringify(matrixOf(pieces));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${matrix}\n`);
 }
