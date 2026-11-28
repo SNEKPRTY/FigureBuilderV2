@@ -131,6 +131,41 @@ export function covers(cwd, sha, head, notesPaths, mainRef) {
   });
 }
 
+// GitHub over REST, for when GraphQL (gh pr view, gh pr list, gh repo view) is closed, as it is in a cloud session.
+// The slug is the one given, else the pull request URL's, else the origin remote's last two path parts.
+export function slugOf(cwd, repo, pr) {
+  const from = (s) => /([^/:\s]+)\/([^/\s]+?)(?:\.git)?\/?$/.exec(s ?? '');
+  const m = from(repo) ?? (/^https?:/.test(String(pr ?? '')) ? from(String(pr).replace(/\/pull\/\d+.*$/, '')) : null) ?? from(git(cwd, 'remote', 'get-url', 'origin'));
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+const restJson = (cwd, ...args) => { const out = sh('gh', ['api', ...args], cwd); try { return out === null ? null : JSON.parse(out); } catch { return null; } };
+const allPages = (cwd, path) => restJson(cwd, '--paginate', '--slurp', path)?.flat() ?? null;
+
+// The fields gateChecks reads, from gh pr view or else over REST, in gh pr view's shape; null when neither can read it.
+export function readPr(cwd, pr, repo) {
+  const out = sh('gh', ['pr', 'view', ...(pr ? [String(pr)] : []), ...(repo ? ['-R', repo] : []), '--json', 'number,headRefName,headRefOid,body,comments,reviews,files'], cwd);
+  if (out !== null) return JSON.parse(out);
+  const slug = slugOf(cwd, repo, pr);
+  if (!slug) return null;
+  let n = pr ? /(\d+)$/.exec(String(pr))?.[1] : null;
+  if (!n) {
+    const branch = git(cwd, 'branch', '--show-current');
+    n = branch ? restJson(cwd, `repos/${slug}/pulls?head=${slug.split('/')[0]}:${branch}&state=open`)?.[0]?.number : null;
+  }
+  const p = n && restJson(cwd, `repos/${slug}/pulls/${n}`);
+  if (!p?.head?.sha) return null;
+  const comments = allPages(cwd, `repos/${slug}/issues/${n}/comments`);
+  const reviews = allPages(cwd, `repos/${slug}/pulls/${n}/reviews`);
+  const files = allPages(cwd, `repos/${slug}/pulls/${n}/files`);
+  if (!comments || !reviews || !files) return null;
+  return {
+    number: p.number, headRefName: p.head.ref, headRefOid: p.head.sha, body: p.body ?? '',
+    comments: comments.map((c) => ({ body: c.body, createdAt: c.created_at })),
+    reviews: reviews.map((r) => ({ body: r.body, submittedAt: r.submitted_at })),
+    files: files.map((f) => ({ path: f.filename })),
+  };
+}
+
 export const liveFile = (branch) => `docs/superpowers/live/${branch.replaceAll('/', '-')}.md`;
 const LIVE_LINES = [/task/i, /last commit/i, /next step/i, /open decisions?/i];
 
@@ -198,22 +233,22 @@ function bodyChecks(ctx, body, refuse) {
 function createChecks(ctx, body, draft, repo, refuse) {
   bodyChecks(ctx, body, refuse);
   // "Private repos use no draft rule for lane 1" (release, Fast CI).
-  const privateRepo = () => sh('gh', ['repo', 'view', ...(repo ? [repo] : []), '--json', 'isPrivate', '--jq', '.isPrivate'], ctx.cwd) === 'true';
+  const privateRepo = () => (sh('gh', ['repo', 'view', ...(repo ? [repo] : []), '--json', 'isPrivate', '--jq', '.isPrivate'], ctx.cwd)
+    ?? sh('gh', ['api', `repos/${slugOf(ctx.cwd, repo)}`, '--jq', '.private'], ctx.cwd)) === 'true';
   if (!draft && !(laneOf(body) === 1 && privateRepo())) refuse('drafts', 'Open every pull request as a draft (--draft).');
   const limit = ctx.rules.openPrs;
   if (limit === null) return;
   const out = sh('gh', ['pr', 'list', '--state', 'open', '--json', 'number', '--limit', '200', ...(repo ? ['-R', repo] : [])], ctx.cwd);
-  const open = out === null ? null : JSON.parse(out).length;
-  if (open === null) refuse('openPrs', 'Could not count the open pull requests (gh pr list failed).');
+  const open = out !== null ? JSON.parse(out).length : allPages(ctx.cwd, `repos/${slugOf(ctx.cwd, repo)}/pulls?state=open&per_page=100`)?.length ?? null;
+  if (open === null) refuse('openPrs', 'Could not count the open pull requests (gh pr list and the REST API both failed).');
   else if (open >= limit) refuse('openPrs', `${open} pull requests are open and the limit is ${limit}: merge or close one first.`);
 }
 
 // Marking ready, merging and auto-merge: the review on the head, the live file gone, and every changed picture approved.
 function gateChecks(ctx, pr, repo, merging, refuse) {
   const { cwd, cfg, main } = ctx;
-  const out = sh('gh', ['pr', 'view', ...(pr ? [String(pr)] : []), ...(repo ? ['-R', repo] : []), '--json', 'number,headRefName,headRefOid,body,comments,reviews,files'], cwd);
-  if (out === null) return refuse('prFlow', 'Could not read the pull request (gh pr view failed), so it cannot go ready or merge.');
-  const p = JSON.parse(out);
+  const p = readPr(cwd, pr, repo);
+  if (p === null) return refuse('prFlow', 'Could not read the pull request (gh pr view and the REST API both failed), so it cannot go ready or merge.');
   const head = p.headRefOid; const short = head.slice(0, 7);
   git(cwd, 'fetch', '-q', 'origin', head, main);
   const mainRef = git(cwd, 'rev-parse', '--verify', '-q', `origin/${main}`) ? `origin/${main}` : main;

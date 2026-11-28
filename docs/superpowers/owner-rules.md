@@ -19,3 +19,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-11-28 (time not recorded; passed on by the coordinator): Resolve every thread as soon as its work is complete.
 - 2026-11-28 22:35 UTC: "I made all domains available to use, and we don't really need to use ANTHROPIC_API_KEY because we're using claude here, that's mostly for the editor once that's here": all domains are allowed in the cloud environment; Claude's authoring is done by the session itself, and the Claude API key waits for the in-app editor.
 - 2026-11-28 22:50 UTC: "oh fable then since that's the most capable": look test 2 unit 6 (Claude authoring the characters) runs on Fable 5.2, not Opus 5.5.
+- 2026-11-28 23:03 UTC: "yes" to fixing the rule hook to fall back to GitHub's REST API, so pull requests from cloud sessions are not stuck (a lane 3 rules change, PR 13).
