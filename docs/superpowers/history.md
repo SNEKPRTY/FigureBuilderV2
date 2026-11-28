@@ -6,6 +6,15 @@
 - Superpowers: the plugin's skills are loaded in sessions; the version is not readable from this container (recorded as unknown). Where its skills disagree with CLAUDE.md, CLAUDE.md wins.
 - Carried forward: nothing. The repo was new; SNEKPRTY/FigureBuilderV1 (retired spike, CPU rasteriser) has no `this-repo` skill or carry-forward file.
 
+### Setup check results
+
+- `verify`: added. A clean checkout of `d1162fe` installs, builds and serves the start page in 2 s; Playwright reads its heading.
+- Pulse: every hour, not every 30 minutes. The platform refused a 30-minute schedule (its minimum is one hour), so Settings' number is not met.
+- Recap: 6:40 PM America/Chicago, moved from 7 PM off the busy hour mark.
+- Merge queue: not available for this repo; the session that merges merges `main` in by hand (`release`).
+- Graphify: missing; the repo is not indexed yet.
+- Rules length: `tests/rules-length.test.ts` measures every rules file against Settings.
+
 ### Choices against the Default stack (the owner's brief, sections 3 and 11, is the OK)
 
 - React with Vite in place of SvelteKit; PixiJS v8 viewport.

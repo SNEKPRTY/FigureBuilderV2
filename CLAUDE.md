@@ -1,12 +1,12 @@
 # FigureBuilder
 
-An internal SNEKPRTY web app that makes pixel-art characters out of gaussian splats for PixiJS 3D games: the 3D version of a 2D sprite pipeline. A game-style creation wizard takes a character from a fal.ai reference sheet, through Claude reshaping a pre-rigged base body and authoring separate parts, to sculpting, DUEL colour ramps, painted eyes, rig, springs, animation, props and lighting, then exports to the SNEKPRTY runtime, glTF and sprite sheets. It must read as hand-made pixel art from any angle and size, never as a blurry low-resolution render. The owner's brief is `docs/superpowers/brief.md`.
+An internal SNEKPRTY app that builds pixel-art gaussian splat characters for PixiJS games (`docs/superpowers/brief.md`).
 
 This codebase is yours to keep building on. How it is built is your call, inside the rules below. What it is for, and anything new, is the owner's call.
 
 ## Stack and checks
 
-- Stack: Node 24, pnpm 10, TypeScript, React with Vite for the interface, PixiJS v8 with `@pixi/3d` and `@pmndrs/klipp` for the viewport and one custom gaussian splat renderer shared by the tool and the game runtime (no Three.js in the shipped product); Cloudflare Pages for the app, Pages Functions (Workers) for server calls, D1 for data and R2 for character and prop files, on the free plan; Cloudflare Access for sign-in; bun for tests and checks; Playwright for browser tests. Each user's Claude and fal.ai keys are stored encrypted and used only by the server. Choices against the Default stack are in `docs/superpowers/history.md`
+- Stack: React, Vite, PixiJS v8, custom splat renderer, no Three.js; Cloudflare Pages, Functions, D1, R2 (`this-repo`).
 - Install: `pnpm install --frozen-lockfile`. Lint: `bun lint`. Typecheck: `bun check`. Tests: `bun test`. Build: `pnpm build`.
 - The first session in a repo runs the setup check in `release` first, before it builds anything.
 - Skills in `.claude/skills/`, loaded before that kind of work: `review`, `release` (pull requests, merging, where work and tests run), `build` (criteria and code), `visual-check` (screens), `verify` (run the app like a person), `staged-path`, `owner-updates`, `gauntlet` (a new slice).
@@ -62,8 +62,8 @@ A change that alters the product is run like a person, through `verify`, before 
 Every unit of work carries a lane, set by what a mistake costs, never by anyone's confidence, from the paths its diff touches and what it does. The highest lane wins.
 
 - **Lane 1**, small and easy to undo: a copy change, a test, a doc (specs, plans, audits and notes included), deleting a merged branch, an isolated change with coverage. Merges on green.
-- **Lane 2**, wide: `src/render/**` (the splat renderer the tool and the runtime share), `src/model/**` (the character data model), `functions/**`, `package.json`, `wrangler.toml`, shared code many callers use, a schema, or config. Merges after its one review.
-- **Lane 3**, hard to undo: `tests/golden/` moves no approved change explains, `migrations/**`, `src/format/**` (the saved character file layout), `functions/keys/**` (stored API keys), credentials, money, release approvals and tags, CI workflow files, deleting what git cannot restore, any migration, any write of real data, and the rules and hooks (`CLAUDE.md`, the skills, `REVIEW.md`, `.claude/`). Needs its plan's audit, its one review, green CI and the owner's word or a recorded standing permission for the exact action. Standing permission never lowers a lane or removes a check.
+- **Lane 2**, wide: `src/render/**`, `functions/**`, shared code many callers use, a schema, or config. Merges after its one review.
+- **Lane 3**, hard to undo: `tests/golden/` moves no approved change explains, `migrations/**`, `src/format/**`, `functions/keys/**`, credentials, money, release approvals and tags, CI workflow files, deleting what git cannot restore, any migration, any write of real data, and the rules and hooks (`CLAUDE.md`, the skills, `REVIEW.md`, `.claude/`). Needs its plan's audit, its one review, green CI and the owner's word or a recorded standing permission for the exact action. Standing permission never lowers a lane or removes a check.
 - **A repo's own skills.** An edit to a repo's own `verify` or `this-repo` skill takes the lane of the code it describes; edited alone it is lane 1. First-time setup from the owner's own rules text is lane 2, and the owner's request is its permission.
 
 ## The staged path
