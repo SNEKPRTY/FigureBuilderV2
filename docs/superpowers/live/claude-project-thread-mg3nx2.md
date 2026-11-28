@@ -1,4 +1,4 @@
-- Current task: look test, pull request B (spec section 8), unit 1: feature skeleton and the failing journey.
-- Last commit: 1915043 (2026-11-28 20:06 UTC)
-- Next step: architecture, features and AC19 tests; the failing look journey; then the engine spike.
-- Open decisions: none.
+- Current task: look test, pull request B (spec section 8), unit 3: model types and the DUEL palette.
+- Last commit: 7605324 (2026-11-28 20:13 UTC)
+- Next step: src/lib and src/model with AC8, then the MakeHuman conversion (unit 4).
+- Open decisions: none. Spike answered all five questions yes (table kept for the pull request body).
