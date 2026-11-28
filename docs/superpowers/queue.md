@@ -21,7 +21,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Owner accepts the look (milestone 1 gate), judged on look test 2's comparison sheet | 1 | look test 2 unit 8 and the slice end | waiting |
 | Rule hooks read GitHub over REST when GraphQL is closed (cloud sessions), owner's yes 2026-11-28 23:03 UTC | 3 | nothing | merged (#13 at aadf1e0) |
 | Kit: carry the hooks' REST fallback (#13) and the trusted-reviewer verdicts (below) into the kit website's hooks source, with a `prFlow.reviewers` blank in the kit's `rules.json`, publish the kit and tag v4 | 3 | #13 and the trusted-reviewer build | waiting |
-| High priority, next after the current work. Security: on this public repo the hook counts any commenter's '<hash> PASS' as a review verdict; restrict verdicts to trusted authors (repo collaborators / the owner's sessions) (`docs/superpowers/specs/2026-11-28-trusted-verdicts-design.md`) | 3 | #13 | building (spec in plan audit) |
+| High priority, next after the current work. Security: on this public repo the hook counts any commenter's '<hash> PASS' as a review verdict; restrict verdicts to trusted authors (repo collaborators / the owner's sessions) (`docs/superpowers/specs/2026-11-28-trusted-verdicts-design.md`) | 3 | #13 | in review (draft #15) |
 | Uptime check and one-command rollback for the pages.dev app | 3 | the first deploy | waiting |
 | Mockups: every wizard step as a clickable screen in the Wada paper style | 2 | the owner accepting the look | waiting |
 | Reference sheet step and the Claude authoring loop | 2 | mockups | waiting |
