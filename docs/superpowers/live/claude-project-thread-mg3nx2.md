@@ -1,4 +1,0 @@
-- Current task: look test, pull request B (spec section 8), unit 10: golden journey written, spike deleted, comparison sheet made; pictures wait for CI to record them.
-- Last commit: 10eef8c (2026-11-28 21:27 UTC)
-- Next step: push, let CI record the 12 pictures, commit them from the artifact, update the PR body, ask the coordinator for the reviewer.
-- Open decisions: none. PR body deviations as listed in the last state.
