@@ -1,0 +1,4 @@
+- Current task: REST fallback for the rule hooks (lane 3), plan in docs/superpowers/specs/2026-11-28-hook-rest-fallback-design.md
+- Last commit: dec1b11 at 2026-11-28 23:07 UTC
+- Next step: plan audit by a fresh session; meanwhile the failing tests
+- Open decisions: none
