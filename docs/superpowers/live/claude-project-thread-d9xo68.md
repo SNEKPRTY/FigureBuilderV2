@@ -1,4 +1,0 @@
-- Current task: trusted-reviewer verdicts in the rule hooks (lane 3, staged path), spec and plan.
-- Last commit: aadf1e0 (main), at 2026-11-28 23:23 UTC.
-- Next step: plan audit by a fresh auditor; then the spec merges and the build starts from main.
-- Open decisions: none (owner said yes at 23:24 UTC).
