@@ -4,8 +4,9 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 
 | Item | Lane | Waits on | Status |
 |---|---|---|---|
-| Look test, spec and plan (staged path): base mesh choice, splat conversion, renderer passes, phone budget | 2 | nothing | waiting |
-| Look test build: converted base body as pixel-art gaussians in PixiJS, skinned to a pose, DUEL ramps, selective outlines, key light, cast shadow, desktop and phone | 2 | the spec's audit; the owner's reference GIF and its Three.js source | waiting |
+| Look test, spec and plan (staged path): base mesh choice, splat conversion, renderer passes, phone budget | 1 | nothing | merged (#2; plan audit passed at e090923) |
+| Look test, pull request A: CI runs the browser tests (workflow change, under the standing permission of 2026-11-28) | 3 | the spec's audit | waiting |
+| Look test, pull request B, the build (spec section 8, 10 units): converted base body as pixel-art gaussians in PixiJS, skinned to a pose, DUEL ramps, selective outlines, key light, cast shadow, desktop and phone | 2 | pull request A | waiting |
 | Owner accepts the look (milestone 1 gate) | 1 | the look test build | waiting |
 | Uptime check and one-command rollback for the pages.dev app | 3 | the first deploy | waiting |
 | Mockups: every wizard step as a clickable screen in the Wada paper style | 2 | the owner accepting the look | waiting |
@@ -17,5 +18,6 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Full lighting and highlight marks | 2 | props | waiting |
 | Exports and runtime package | 3 | full lighting | waiting |
 | Accounts and storage (brought forward if hosting needs it) | 3 | exports | waiting |
+| WGSL twins of the splat shader bits, so the renderer also runs on WebGPU | 2 | the owner accepting the look | waiting |
 
 The order follows the brief's milestones (section 13). Nothing goes past the look test until the owner accepts the look.

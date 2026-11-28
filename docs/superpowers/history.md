@@ -27,6 +27,16 @@
 ### Brief choices (section 15), one line each as they are made
 
 - Login method: Cloudflare Access, emailed one-time code.
+- Look test (2026-11-28, spec `docs/superpowers/specs/2026-11-28-look-test-design.md` section 3):
+  - Base mesh: the MakeHuman body and default rig, CC0, from makehumancommunity/mpfb2.
+  - Skinning: linear blend, through `@pixi/3d`.
+  - Draw method: one skinned mesh with 4 vertices per splat, alpha test and the depth buffer.
+  - Lighting: per art pixel, onto colour ramps.
+  - Backend: WebGL2 only for the look test.
+  - Splat budget: 48,000 target, 64,000 cap.
+  - Outline colour (owner, 2026-11-28 19:35 UTC): a line takes the dark end of the ramp of the material it is drawn on.
+  - Test screen colours (owner, 2026-11-28 19:35 UTC): plain cream and ink on the look test screen only, an exception to the Wada rule; Wada starts with the mockups.
+  - Ported: only Spark's covariance projection, with its MIT notice; the rest is written fresh.
 
 ## Standing permissions
 
