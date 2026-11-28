@@ -1,4 +1,0 @@
-- Current task: REST fallback for the rule hooks (lane 3), PR 13, plan audit cycle 1 fixes
-- Last commit: c839e20 at 2026-11-28 23:11 UTC
-- Next step: the auditor rechecks the fixes, then the one review
-- Open decisions: none
