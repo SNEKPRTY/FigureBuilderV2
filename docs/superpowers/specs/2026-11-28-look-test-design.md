@@ -545,10 +545,10 @@ Small phone, 360 wide                 Computer, 1440 wide
 ```
 
 Colours: `REVIEW.md` lets interface colours come only from a recorded combination in Wada's
-Volume 2, and this session has no copy of the book to take one from without inventing it. So the
-colours are decision D2 in section 7. Until the answer comes the screen is built in plain cream
-and ink, with every colour in one file (`src/look/colours.ts`) and no Wada name on it; the build
-does not merge until D2 is answered and, if a combination is given, used and recorded here.
+Volume 2, and this session has no copy of the book to take one from without inventing it. The
+owner's answer (D2, section 7): this one test screen is plain cream and ink, an exception to the
+rule, with every colour in one file (`src/look/colours.ts`) and no Wada name on it. The build's
+pull request names the exception for its reviewer.
 
 ## 7. Boundaries
 
@@ -566,15 +566,14 @@ Dependencies added, all named by the brief or the stack: `pixi.js`, `@pixi/3d`, 
 (app), `playwright` (tests). Exact versions, pinned: `pixi.js@8.23.0`, `@pixi/3d@0.1.0`,
 `@pmndrs/klipp@0.19.0`, and the `playwright` version that matches the CI image. Nothing else.
 
-Product decisions, each asked of the owner as a card on 2026-11-28. The build starts without an
-open one and does not merge without it.
+Product decisions, each asked of the owner as a card on 2026-11-28. Both are answered; none is
+open.
 
 - **D1. Which ramp an outline takes.** Answered by the owner, 2026-11-28 19:35 UTC: the ramp of
   the material the line is drawn on. AC12 and 5.5 step 4 are written that way and stand.
-- **D2. The test screen's colours.** (a) Plain cream and ink on this one test screen, an exception
-  to the Wada rule, with Wada combinations starting at the mockups (recommended: the screen is a
-  test bench, not a product screen). (b) A Volume 2 combination now, its number and colours given
-  by the owner from the book. Answer: waiting.
+- **D2. The test screen's colours.** Answered by the owner, 2026-11-28 19:35 UTC: plain cream and
+  ink on this one test screen, an exception to the Wada rule. Wada combinations start with the
+  mockups.
 
 ## 8. Plan
 
@@ -649,7 +648,7 @@ Progress: 0%
 - [ ] 9. The screen: AC17, AC18, AC20, AC21
 - [ ] 10. Pictures, comparison sheet, phone steps: AC16, AC22, AC23
 - [x] D1 answered by the owner: the ramp the line is drawn on
-- [ ] D2 answered by the owner and applied
+- [x] D2 answered by the owner: plain cream and ink on this screen
 - [ ] Review passed, design round done, pictures approved, merged
 
 ### Lessons carried
