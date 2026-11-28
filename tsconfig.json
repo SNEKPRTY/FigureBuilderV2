@@ -10,5 +10,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["bun"]
   },
-  "include": ["src", "tests", "functions", "vite.config.ts"]
+  "include": ["src", "tests", "functions", "scripts", "vite.config.ts"]
 }

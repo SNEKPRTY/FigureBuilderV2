@@ -1,0 +1,4 @@
+- Task: look test pull request A, CI runs the browser tests (lane 3, standing permission of 2026-11-28).
+- Last commit: 85a136e (2026-11-28 19:45 UTC), main; the first commit of this branch follows.
+- Next step: push, open the draft, watch CI; then the journeys-ran demo (a piece made to skip, then reverted).
+- Open decisions: none.
