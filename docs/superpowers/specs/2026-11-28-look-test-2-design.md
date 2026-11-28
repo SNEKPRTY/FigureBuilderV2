@@ -5,7 +5,8 @@ is the brief for the build: the outcome, the acceptance criteria, the boundaries
 
 - Written 2026-11-28 against `main` at `a3ae52b`, with the first look test's build (pull request 6,
   branch `claude/project-thread-mg3nx2`) read at `1888d29`. "Look test 1" below means that build and
-  its spec, `docs/superpowers/specs/2026-11-28-look-test-design.md`.
+  its spec, `docs/superpowers/specs/2026-11-28-look-test-design.md`. Revised the same day after
+  plan audit cycle 1 (`docs/superpowers/audits/2026-11-28-look-test-2-1-plan-audit.md`).
 - Lane of this document: 1. Lane of the build it plans: 2 (`src/render/**`, `src/model/**`,
   `package.json`). No CI workflow change, no migration, nothing in `src/format/**`.
 - Duration estimate for the build: 4 working days of sessions. Overrun point (Settings): 8 days.
@@ -43,16 +44,18 @@ Every fact here was read from source at the named commit, or measured, on 2026-1
   brown ribbed over-knee socks, black heels).
 - Three answers on cards, in section 7.
 
-The six pictures are in the project's files, not in this public repo (section 7):
+The six pictures are in the project's files, not in this public repo (section 7). The hashes are
+of these copies, measured with `sha256sum` at 22:34 UTC; three differ in bytes, not in pixels,
+from the first uploads:
 
 | File in `look-test-2/inputs/` | Size | sha256 |
 |---|---|---|
 | `male-head.png` | 1774 x 887 | `fa3e0e38521d597a665e70fa6b1a47a5ec60aeb5e493cd96921b37cff82e3e42` |
 | `male-outfit.png` | 1024 x 1536 | `c9fa4ceac70818281f2992e9b4cbaf542a96d4dd1307455ad6c1a34c9640742d` |
 | `female-head.png` | 1920 x 819 | `9fc2dde49dda39709a475bd642989b0b19483ac88c925d3359696279a2201d2d` |
-| `female-outfit.jpg` | 1280 x 1920 | `05a8f8dadfa99bd0ad1d5bab1af8be1d2788aa7e2db10b062c5927bf5a9299ab` |
-| `style-target-portrait.png` | 212 x 305 | `79a668a2ca2a9704e6cf2aed78e49febb1d37c3d10012fcc81ad40dc14e5a160` |
-| `style-target-full-body.png` | 1068 x 1514 | `b63f1fd4b3d7a586c736839d838d2a5fa4f7a500beb777d7564ca1da057fcb8f` |
+| `female-outfit.jpg` | 1280 x 1920 | `fab81dc0ce8420cdf7a982a910aa46a334aff9fcb1180c5bda8d52ed4b1dd6aa` |
+| `style-target-portrait.png` | 212 x 305 | `aee41e1cec21963ba4f378534348134f6a6a0900a0a77154968ceedd33c88527` |
+| `style-target-full-body.png` | 1068 x 1514 | `d5e49fae18c0a37aef83dc00dddc170a868d9289052bc446b9eea3bb2aadb59a` |
 
 ### 2.2 What the style target shows
 
@@ -161,7 +164,9 @@ coordinator records them in `docs/superpowers/history.md`.
 5. **Claude model for authoring: `claude-fable-5-2`, effort `high`,** through the official
    `@anthropic-ai/sdk` (a development dependency, used only by the authoring script), with the
    answer constrained by a JSON schema in `output_config.format`, the server-side `fallbacks:
-   "default"` beta, and `stop_reason` checked. Review rounds are capped at 3 (brief 15 leaves the
+   "default"` beta (header `server-side-fallback-2026-07-01`), and `stop_reason` checked. The
+   script takes whatever credential the SDK finds; an unset `ANTHROPIC_API_KEY` alone is not
+   proof there is none (`ant auth status` shows it). Review rounds are capped at 3 (brief 15 leaves the
    cap open). fal.ai is called with plain `fetch` against its queue address, so it adds no
    dependency.
 6. **The character file** `assets/characters/<id>/character.json` is what Claude returns and what
@@ -200,8 +205,10 @@ The build is done when every line holds. Each names what checks it. "Journey" is
 that drives the built app in Chromium with WebGL2 and reads the canvas pixels. The three sizes
 are the device matrix: small phone 360 x 640, tablet 768 x 1024, computer 1440 x 900.
 
-Look test 1's criteria AC5 to AC9, AC12, AC13, AC18, AC19, AC21 and AC22 keep holding on the
-changed screen, with both characters drawn. The lines below add to them or replace the ones named.
+Every one of look test 1's 23 criteria is kept or replaced. Kept, on the changed screen with both
+characters drawn: AC5 to AC9, AC11 (the cast shadow on the torso and on the ground), AC12, AC13,
+AC17 (through Sc1), AC18, AC19, AC21 and AC22. Replaced: AC1 by A5, AC2 and AC3 by B3, AC4 and
+AC14 by B6, AC10 by L1, AC15 by Sc2, AC16 by L5, AC20 by B7, AC23 by L6.
 
 **The sheets**
 
@@ -213,8 +220,12 @@ changed screen, with both characters drawn. The lines below add to them or repla
   `docs/reference/look-test-2/<id>-sheet.png` beside `<id>-sheet.json`, which holds the model id,
   the prompt, the seed and the sha256 of each input and of the sheet. *Unit test: the files exist
   and the sheet's hash matches. The approval is one dated line in `history.md`.*
-- S3. Spend stays inside this document's caps. *Each script prints the cost of its run from the
-  service's own usage figures; the pull requests add them up.*
+- S3. Spend stays inside this document's caps. For fal.ai the cost of a run is the pictures it
+  made times the model's listed price for one, and the price, where it was read and the date go
+  in `<id>-sheet.json` and in the model test's table. For Claude it is the answer's own token
+  counts times the price table in the `claude-api` skill. *Each script prints its run's cost and
+  adds it to `docs/reference/look-test-2/spend.json`; a unit test fails when the file's total
+  passes a cap; the pull requests show the totals.*
 
 **Authoring**
 
@@ -232,9 +243,9 @@ changed screen, with both characters drawn. The lines below add to them or repla
   message and a failing exit code, and writes nothing. The key is read from the environment only
   and never appears in output. *Unit tests with a stand-in client: each ending, and a run with a
   marker key whose output is searched for the marker.*
-- A4. No build calls a model. *`tests/architecture.test.ts`: `src/author` is the only folder that
-  may import `@anthropic-ai/sdk` or call fal.ai, and nothing but `scripts/sheet.ts` and
-  `scripts/author-character.ts` imports `src/author`.*
+- A4. No build calls a model. *`tests/architecture.test.ts`: in `src/`, only `src/author` may
+  import `@anthropic-ai/sdk` or name a fal.ai address, and nothing imports `src/author` but
+  `scripts/sheet.ts`, `scripts/author-character.ts` and the tests in `tests/author/`.*
 - A5. `bun run build:body` writes each character's splat file and skeleton from the committed
   character files with a fixed seed. Two runs give identical bytes. *Unit test (AC1, for both).*
 
@@ -271,22 +282,25 @@ changed screen, with both characters drawn. The lines below add to them or repla
 - F1. Each character has a face painting, `assets/characters/<id>/face.png`, in that character's
   ramp colours only: eye whites, irises, pupils, the upper lid line, brows and the mouth line.
   *Unit test: every opaque texel is a ramp colour of that character.*
-- F2. In the Face view from the front, each eye is at least 10 art pixels wide and shows its
-  white, iris, pupil and lid line colours. Turned to the Angle direction, the far eye is narrower
-  than the near eye, so the eyes sit on the head and turn with it. *Journey: fixed windows.*
+- F2. In the Face view of one character from the front, each eye is at least 10 art pixels wide
+  and shows its white, iris, pupil and lid line colours. Turned 35 degrees, the Angle shot's
+  turn, the far eye is narrower than the near eye, so the eyes sit on the head and turn with it. *Journey: fixed windows.*
 - F3. The face is lit like everything else: every face pixel is a ramp step (AC7). *Journey.*
 
 **The look**
 
 - L1. Two tones and a thin middle (the owner's answer D2): under the screen's style every
   material shows at most its shadow, middle and base steps, plus its line step in outlines. In
-  the standing front shot the middle step covers between 1% and 15% of each lit-and-shadowed
-  material's pixels. Cast shadows drop base and middle to shadow, never below. *Journey:
+  the standing front shot the middle step covers between 1% and 15% of a material's pixels, for
+  each material that has a middle step of its own (5.5), at least 200 pixels in the shot and
+  smooth normals (so not flat-faceted hair, the watch or the brooch). Cast shadows drop base and middle to shadow, never below. *Journey:
   histogram by material (replaces AC10's wording; its two-direction check stays).*
 - L2. Outlines are thin and selective exactly as look test 1 draws them (the owner's answer D3):
   AC12 and AC13 hold unchanged. *Journeys.*
-- L3. The cast shadow reaches across parts: in the test pose `guard`, the raised arm shades the
-  torso garment and the hair shades the face or neck. *Journey: windows, shadow on and off.*
+- L3. The cast shadow reaches across parts and still falls on the ground: in the test pose
+  `guard`, for each character, the raised arm shades the torso garment, the hair shades the face
+  or neck, and there is a shadow region on the ground (AC11's ground window). *Journey: windows,
+  shadow on and off.*
 - L4. Hair reads as clumps: each character's hair has between 12 and 60 clumps, and in the Face
   view from the front at least 8 separate tips cross the hair's outline. *Unit test on the part;
   journey counts the outline's turning points in a fixed window. Whether it reads as that
@@ -298,7 +312,9 @@ changed screen, with both characters drawn. The lines below add to them or repla
   the pull request with its before and after. *Journey; the pictures wait for the owner on the
   screens page.*
 - L6. The comparison sheet: for each character, this renderer's five body angles and two head
-  angles beside the approved sheet. The style target is linked from the project's files, never
+  angles beside the approved sheet; then the pair in the Above view beside
+  `docs/reference/owner-reference-frame0.png`, with links to the brief's KOF XIII references, as
+  brief 13 asks of milestone 1 (AC23). KOF pictures and the style target are linked, never
   committed. *In the unit 8 pull request. The owner's yes to the look is given here.*
 
 **The screen**
@@ -311,7 +327,8 @@ changed screen, with both characters drawn. The lines below add to them or repla
 - Sc2. Both characters fit: with "Both" chosen, in every pose, view and size at the 3 device
   sizes, both are whole inside the plate with at least 2 art pixels to spare, and they do not
   overlap in the Front view. The standing man is 110, 165 or 220 art pixels tall, within 4. In the
-  Face view each head is between 80 and 120 art pixels tall. *Journey (replaces AC15's sizes).*
+  Face view of one character the head is between 80 and 120 art pixels tall; with "Both" the two
+  heads are each between 40 and 60 tall, so both fit a plate as narrow as 240. *Journey (replaces AC15's sizes).*
 - Sc3. Every journey on the feature map still has its test, and the map gains: choose who is
   shown; see a face close up; see clothes, hair and skin as separate parts. *`tests/features.test.ts`.*
 
@@ -328,13 +345,20 @@ src/convert/shapes/           a shape to a triangle mesh: ellipsoid, swept tube,
 src/convert/parts.ts          parts from shapes: sample, transfer weights, flag the body they cover
 src/convert/face.ts           the face painting onto face splats; the finer face sampling
 src/author/                   authoring only, runs in bun: sheet.ts (fal.ai), claude.ts, prompts/, render.ts
-scripts/sheet.ts              thin wrapper: candidate sheets for one character
+scripts/sheet.ts              candidate sheets for one character (whole in unit 1, a thin wrapper from unit 6)
+tests/fixtures/characters/    test-only characters (parts-test, face-test), never built into the app
 scripts/author-character.ts   thin wrapper: the authoring loop for one character
 docs/reference/look-test-2/   the option pictures, the approved sheets, the rounds, the comparison sheet
 ```
 
-Layer order, lowest first: lib, model, convert, render, look, author. `src/author` is imported
-only by the two scripts. The owner's input pictures are read from a folder outside the repo,
+Layer order, lowest first: lib, model, convert, render, look, author. `src/author` may import
+`src/convert`, which the app may not; the architecture test's "the app never imports convert"
+rule is narrowed to leave `src/author` out. `src/author` is imported only by the two scripts and
+its own tests (A4). The authoring scripts are not the app: they run in a session, in bun, with the
+development keys, and never in a browser, so `REVIEW.md`'s rule that the app's model calls go
+through the server does not reach them. Unit 1 runs before look test 1's `src/` layers are on
+`main`, so its sheet code sits whole in `scripts/sheet.ts` and touches no `src/` folder; unit 6
+moves it into `src/author/sheet.ts` once unit 3 has added the layer. The owner's input pictures are read from a folder outside the repo,
 named by `LOOK_TEST_2_INPUTS` (in sessions, `/mnt/project-files/look-test-2/inputs/`).
 
 ### 5.2 The character file
@@ -368,13 +392,18 @@ watch.
    colours, written from the owner's inputs (section 2.1).
 3. **Author (unit 6).** `bun run author:character <id>` sends the sheet, the brief, the schema,
    the vendored target list with ranges, the DUEL palette and the body region names. Claude
-   answers with a character file. The script checks it, builds it, renders the seven angles in
-   headless Chromium through the built app (`?body=<id>&pose=apose`, the sheet's camera for each
-   view), and sends renders and sheet back, up to 3 rounds (A2).
+   answers with a character file. The script checks it, builds it, and renders the seven angles in
+   headless Chromium through the built app: `?body=<id>&pose=apose` (unit 3), then the test hook
+   the journeys use (`tests/journeys/support/app.ts`) to set each view's turn, and unit 5's
+   `?zoom=` for the two head views. It sends renders and sheet back, up to 3 rounds (A2).
 4. **Face (unit 7).** The build session pixels each `face.png` by hand from the sheet's head
    views, in the character's ramps. These two are the start of the brief's eye-style library.
 5. **Build.** `bun run build:body` reads every `assets/characters/*/character.json` and writes
-   `public/look/<id>.splats` and `<id>.skeleton.json`, as look test 1 does for one body.
+   `public/look/<id>.splats` and `<id>.skeleton.json`, as look test 1 does for one body. Until
+   unit 8 it also keeps writing look test 1's `body.splats` and `body.skeleton.json` unchanged, so
+   the default screen and its 12 pictures do not move. Test characters in
+   `tests/fixtures/characters/` are never read by it: a journey builds its fixture itself and
+   serves the files to the page by answering the request (`page.route`), under `?body=<id>`.
 
 ### 5.4 Conversion, changed
 
@@ -384,7 +413,8 @@ watch.
 - **Parts.** For each part: shapes to meshes, sample at the body's spacing, normals from the mesh
   (per facet where the shape says `flat`), weights from the nearest body surface point, the
   part's id and material. Body splats lying under a shell within its offset are flagged with that
-  part (choice 11).
+  part (choice 11): one more byte a splat, the covering part, which makes the splat file version
+  2 in `src/model/splats.ts`.
 - **Face.** Face-region splats are sampled at a third of the body's spacing. Each takes its
   material from the face painting at its mesh UV; outside the painting it stays skin.
 - **Part table.** `PARTS` becomes a table built per character: the fixed body regions, then the
@@ -396,9 +426,15 @@ watch.
   style "anime", light at or above 0.55 is base, 0.45 to 0.55 is middle, below is shadow, and a
   cast shadow drops base and middle to shadow. The thresholds are data in `bands.ts`; the style
   "five" reproduces look test 1 exactly, and stays the default until unit 8. A ramp's step names
-  default from its length (line is step 0, shadow 1, middle 2, base 3, shine the last), computed
-  in `bands.ts`, so unit 2 does not touch `src/model/ramps.ts` while unit 3 owns it. A character
-  file may name its steps itself.
+  default from its length, computed in `bands.ts`: 3 steps are line, shadow, base, with no middle
+  of its own (middle is base); 4 are line, shadow, middle, base; 5 and 6 are line, shadow, middle,
+  base, and shine as the last step (a 6-step ramp's fifth step is unused by this style). A
+  character file may name its steps itself. *Unit test over lengths 3 to 6.*
+- **Ramp table (unit 2).** `passes/ramps.ts` today builds its uniforms from the fixed `MATERIALS`
+  with 4 rows. It becomes `rampTable(materials)`: a texture, one row per material and one texel
+  per step, 64 rows by 6, read at texel centres, so two characters' materials and the ground
+  (about 30 rows) fit with no uniform limit in the way. Look test 1's screen passes `MATERIALS`;
+  from unit 3 a loaded character passes its own. *Unit test: 64 rows hold; a 65th is refused.*
 - **Hidden parts.** A 256-entry visibility table, one texel per part. The splat bit drops a splat
   whose part is hidden, or whose covering part is visible. One extra vertex attribute byte.
 - **Two characters.** Two skinned meshes in one scene, the woman's part ids offset past the
@@ -409,12 +445,15 @@ watch.
 
 - "Who": Both, Man or Woman. With Both, the two stand 0.9 of a shoulder width apart, the man on
   the left, each turned by the same drag.
-- Views: Front, Angle, Above as before, and Face: a perspective shot, 20 degrees, aimed between
-  the heads when Both is chosen and at the one head otherwise, sized so a head is about 100 art
-  pixels tall.
+- Views: Front, Angle, Above as before, and Face: a perspective shot, 20 degrees. With Man or
+  Woman it aims at the one head, sized so the head is about 100 art pixels tall. With Both it aims
+  between the heads and pulls back until both fit, about 50 art pixels a head: at 100 the two
+  heads would sit about 380 apart, wider than the plate's 352. The close look at a face is the
+  one-character Face view.
 - Poses: Stand, Walk (one held step, arms swung) and Crouch. Look test 1's arms-out pose leaves
-  the screen, because two bodies with arms out do not fit a 240 wide plate; an A-pose stays as
-  `?pose=apose` for the sheet renders, and `guard` stays for tests.
+  the screen, because two bodies with arms out do not fit a 240 wide plate; a new A-pose,
+  `?pose=apose`, is added by unit 3 for the sheet renders and kept off the screen, and `guard`
+  stays for tests.
 - In the Face view the body splats are as coarse as at full size and only the face is fine
   (choice 10). A splat disc is a fixed size on the surface, so the close-up has no holes, but
   hair and collar edges are rounder there than at body size (risk, 5.8).
@@ -492,7 +531,8 @@ Not changed: `CLAUDE.md`, `REVIEW.md`, the shared skills, the hooks, the CI work
 The repo's own `verify` skill gains the new controls in unit 8.
 
 Dependencies added: `@anthropic-ai/sdk`, exact version, as a development dependency for the
-authoring script only. The brief names the Claude API and fal.ai; fal.ai needs no package.
+authoring script only. The brief names the Claude API and fal.ai; fal.ai needs no package. The
+authoring scripts are not part of the shipped app (5.1).
 
 Not in this public repo: the owner's six input pictures. The head pictures look like photographs
 of people, and the style target is another company's character. They stay in the project's files.
@@ -516,40 +556,42 @@ Product decisions. All four are answered; none is open. One approval is still to
 ## 8. Plan
 
 Eight units. Each is one thread and one pull request from `main`, with one writer. A unit starts
-when everything it waits on has merged, and up to three write at once (Settings). Each unit: what
+when everything it waits on has merged, and up to three write at once (Settings). A unit's thread
+is resolved as soon as its work is complete (owner, 2026-11-28). Each unit: what
 it waits on, the files it owns, its output, its check. Test first in every unit. No unit but 8
 changes what the screen shows or moves a picture.
 
 | # | Unit | Lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|---|
-| 1 | Sheets | 2 | this spec's audit | `src/author/sheet.ts`, `src/author/prompts/sheet.md`, `scripts/sheet.ts`, `tests/author/sheet.test.ts`, `docs/reference/look-test-2/*-sheet.*`, the `sheet` line in `package.json` | The model test; three candidate sheets for each character on one page for the owner; the picked sheets committed | S1, S2, S3; a unit test builds the fal request from a stand-in and never calls out |
-| 2 | Band map | 2 | pull request 6 | `src/model/bands.ts`, `src/render/passes/shade.ts`, `src/render/passes/ramps.ts`, `src/render/lookPass.ts`, `src/look/LookScreen.tsx` (reading `?style=` only), `tests/model/bands.test.ts`, `tests/journeys/shade.test.ts` | Shading by style, `?style=anime` beside the default "five" | L1 under `?style=anime` on look test 1's body; the 12 pictures do not move |
-| 3 | Character file and two bodies | 2 | pull request 6 | `src/model/character.ts`, `src/model/ramps.ts`, `src/convert/body.ts`, `src/convert/targets.ts`, `src/convert/proportions/`, `scripts/build-body.ts`, `assets/makehuman/`, `assets/characters/*/character.json` (a hand-written starting file each, body and skin only), `src/look/load.ts` (`?body=`), empty `src/convert/parts.ts` and `src/convert/face.ts` with their agreed signatures, `tests/architecture.test.ts` (the `author` layer and A4's import rule), their tests | The checker; the vendored targets; both bare bodies built and loadable with `?body=man` and `?body=woman` | A1's checker tests, A4, A5, B1, B2, B3 for skin; B6 on the bare bodies in `stand` |
-| 4 | Parts from shapes | 2, hard | 3 | `src/convert/shapes/`, `src/convert/parts.ts`, `src/render/splatBit.ts`, `src/render/geometry.ts` (the visibility table), `src/look/load.ts` (reading `?hide=`), their tests, `tests/journeys/parts.test.ts` | The three shape kinds as splats with weights; covered-body flags; hiding a part. Proved on one hand-written test garment and one test clump on each body | B3 for parts, B5, B6 with the test parts |
-| 5 | Painted face | 2 | 3 | `src/convert/face.ts`, `src/convert/sampler.ts` (finer face spacing), `src/render/camera.ts` (a `?zoom=` for tests), `assets/characters/test-face.png`, their tests, `tests/journeys/face.test.ts` | A face painting baked onto face splats, proved with a test painting through `?body=` and a close camera | F1, F2, F3 with the test painting |
-| 6 | Authoring loop | 2, hard | 1 (the owner's pick), 3, 4 | `src/author/claude.ts`, `src/author/render.ts`, `src/author/prompts/author.md`, `scripts/author-character.ts`, `assets/characters/*/brief.md`, `assets/characters/*/character.json` (now Claude's), `docs/reference/look-test-2/rounds/`, the dependency and the `author:character` line in `package.json`, their tests | Both character files written by Claude from the approved sheets, with their rounds | A1, A2, A3, S3; B4; B6 for both characters in `stand` |
+| 1 | Sheets | 2 | this spec's audit | `scripts/sheet.ts`, `scripts/sheet.prompt.md`, `tests/scripts/sheet.test.ts`, `docs/reference/look-test-2/*-sheet.*`, `docs/reference/look-test-2/spend.json`, `tests/scripts/spend.test.ts`, the `sheet` line in `package.json` | The model test; three candidate sheets for each character on one page for the owner; the picked sheets committed. No `src/` folder is touched (5.1) | S1, S2, S3; a unit test builds the fal request from a stand-in and never calls out |
+| 2 | Band map and ramp table | 2 | pull request 6 | `src/model/bands.ts`, `src/render/passes/shade.ts`, `src/render/passes/ramps.ts`, `src/render/lookPass.ts`, `src/look/LookScreen.tsx` (reading `?style=` only), `tests/model/bands.test.ts`, `tests/render/ramps.test.ts`, `tests/journeys/shade.test.ts` | Shading by style, `?style=anime` beside the default "five"; `rampTable(materials)` as a 64-row texture | L1 under `?style=anime` on look test 1's body; step names for lengths 3 to 6; the ramp table's test; the 12 pictures do not move |
+| 3 | Character file and two bodies | 2 | 2 | `src/model/character.ts`, `src/model/ramps.ts`, `src/model/poses.ts` (the `apose` entry only, not on the screen), `src/convert/body.ts`, `src/convert/targets.ts`, `src/convert/proportions/`, `scripts/build-body.ts`, `assets/makehuman/`, `assets/characters/*/character.json` (a hand-written starting file each, body and skin only), `src/look/load.ts` (`?body=`), `src/render/renderer.ts` (a loaded character's materials into the ramp table), empty `src/convert/parts.ts` and `src/convert/face.ts` with their agreed signatures, `tests/architecture.test.ts` (the `author` layer, its leave to import `convert`, A4's rule), `tests/journeys/support/mask.ts` (the mask takes a character), `tests/journeys/bodies.test.ts`, their unit tests | The checker; the vendored targets; both bare bodies built and loadable with `?body=man` and `?body=woman` in their own ramps; `build:body` still writes look test 1's body unchanged | A1's checker tests, A4, A5, B1, B2, B3 for skin; B6 on the bare bodies in `stand`; the 12 pictures do not move |
+| 4 | Parts from shapes | 2, hard | 3 | `src/convert/shapes/`, `src/convert/parts.ts`, `src/model/splats.ts` (version 2: the covering part byte), `tests/model/splats.test.ts`, `src/render/splatBit.ts`, `src/render/geometry.ts` (the visibility table), `src/look/load.ts` (reading `?hide=`), `tests/journeys/support/mask.ts` (part meshes in the mask), `tests/fixtures/characters/parts-test/`, `tests/journeys/parts.test.ts`, their unit tests | The three shape kinds as splats with weights; covered-body flags; hiding a part. Proved on the fixture character `parts-test`: one garment and one clump on each body | B3 for parts, B5, B6 with the fixture |
+| 5 | Painted face | 2 | 3 | `src/convert/face.ts`, `src/convert/sampler.ts` (finer face spacing), `src/render/camera.ts` (a `?zoom=` for tests), `tests/fixtures/characters/face-test/`, `tests/journeys/face.test.ts`, their unit tests | A face painting baked onto face splats, proved on the fixture character `face-test` with a close camera | F1, F2, F3 with the fixture |
+| 6 | Authoring loop | 2, hard | 1 (the owner's pick), 3, 4, 5 | `src/author/` (`claude.ts`, `render.ts`, `prompts/`, and `sheet.ts` moved in from unit 1's script), `scripts/author-character.ts`, `scripts/sheet.ts` (now a thin wrapper), `tests/author/`, `assets/characters/*/brief.md`, `assets/characters/*/character.json` (now Claude's), `docs/reference/look-test-2/rounds/`, `docs/reference/look-test-2/spend.json`, the dependency and the `author:character` line in `package.json` | Both character files written by Claude from the approved sheets, with their rounds | A1, A2, A3, A4, S3; B4; B6 for both characters in `stand` |
 | 7 | The two faces | 2 | 1 (the owner's pick), 5 | `assets/characters/man/face.png`, `assets/characters/woman/face.png`, the `face` entry of each character file | Both faces painted from the sheets' head views | F1 to F3 on the real faces |
-| 8 | The screen and the pictures | 2 | 2, 4, 6, 7 | `src/look/`, `src/model/poses.ts`, `src/render/renderer.ts`, `src/render/camera.ts`, `src/render/klippCamera.ts`, `tests/journeys/` (screen, camera, golden, look, speed), `tests/golden/look/`, `docs/superpowers/features.md`, `.claude/skills/verify/SKILL.md`, the comparison sheet | The screen of section 6 with both characters, the "anime" style as its default, 13 pictures recorded by CI, the comparison sheet, the phone steps | L1 to L6, Sc1 to Sc3, B6 in every pose, B7, look test 1's kept criteria |
+| 8 | The screen and the pictures | 2 | 2, 4, 6, 7 | `src/look/`, `src/model/poses.ts`, `src/render/renderer.ts`, `src/render/camera.ts`, `src/render/klippCamera.ts`, `src/convert/proportions/kof.ts` and look test 1's body in `scripts/build-body.ts` (removed), `tests/journeys/` (screen, camera, golden, look, speed, outline), `tests/golden/look/`, `docs/superpowers/features.md`, `.claude/skills/verify/SKILL.md`, the comparison sheet | The screen of section 6 with both characters, the "anime" style as its default, 13 pictures recorded by CI, the comparison sheet, the phone steps | L1 to L6, Sc1 to Sc3, B6 in every pose, B7, look test 1's kept criteria |
 
 What can run side by side:
 
 ```
-this spec's audit ──> 1 ──(owner picks sheets)────────────┬──> 6 ──┐
-pull request 6 ─┬──> 2 ──────────────────────────────────────────── ┼──> 8 ──> slice end
-                └──> 3 ─┬──> 4 ──────────────────────────────┘      │
-                        └──> 5 ──────────────> 7 ───────────────────┘
+this spec's audit ──> 1 ──(owner picks sheets)───────────────┬──> 6 ──┐
+                                                             │        │
+pull request 6 ──> 2 ──> 3 ─┬──> 4 ─────────────────────────>┤        ├──> 8 ──> slice end
+                            └──> 5 ─────────────────────────>┴──> 7 ──┘
 ```
 
-- 1 starts at once and needs nothing from pull request 6; it is also the only unit that waits on
-  the owner, so it goes first.
-- 2 and 3 start together when pull request 6 merges. With 1 that is three writers. They share
-  no file: 2 reads `?style=` in `LookScreen.tsx`, 3 reads `?body=` in `load.ts`, and step names
-  default in `bands.ts` (5.5).
+- 1 starts at once and needs nothing from pull request 6. It is the only unit that waits on the
+  owner, so it goes first. It runs beside 2, then beside 3.
+- 2 starts when pull request 6 merges. 3 follows 2, because a character's own ramps need unit 2's
+  ramp table before a journey can draw them.
 - 4 and 5 start together when 3 merges. They share no file: 3 leaves `parts.ts` and `face.ts`
-  empty with their signatures, and `body.ts` already calls both.
-- 6 needs the picked sheets, 3 and 4. 7 needs the picked sheets and 5. They share the character
-  files: 6 owns everything in them but the `face` entry, which is 7's, so 7 merges after 6 or
-  rebases its one entry by merging `main`.
+  empty with their signatures, `body.ts` already calls both, and each has its own fixture
+  character and its own journey. 4 edits `load.ts` and `mask.ts` after 3 has merged; 5 touches
+  neither.
+- 6 needs the picked sheets, 3, 4 and 5 (5 for the close camera its head renders use). 7 needs
+  the picked sheets and 5. 6 and 7 share the character files: 6 owns everything in them but the
+  `face` entry, which is 7's, so 7 merges after 6, or brings its one entry over by merging `main`.
 - 8 is last and alone.
 
 Every unit follows the loop in `CLAUDE.md`: Reaches, test first, check before pushing, a draft,
@@ -565,10 +607,10 @@ Each unit's thread ticks its own line in its pull request; the coordinator ticks
 Progress: 0%
 
 - [x] D1 to D4 answered by the owner
-- [ ] This spec's plan audit passed, merged
+- [ ] This spec's plan audit passed, merged (cycle 1 failed with 10 findings, fixed)
 - [ ] 1. Sheets: model chosen, candidates shown
 - [ ] The owner picked a sheet for each character
-- [ ] 2. Band map
+- [ ] 2. Band map and ramp table
 - [ ] 3. Character file and two bodies
 - [ ] 4. Parts from shapes
 - [ ] 5. Painted face

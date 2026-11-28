@@ -7,15 +7,15 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Look test, spec and plan (staged path): base mesh choice, splat conversion, renderer passes, phone budget | 1 | nothing | merged (#2; plan audit passed at e090923) |
 | Look test, pull request A: CI runs the browser tests (workflow change, under the standing permission of 2026-11-28) | 3 | the spec's audit | merged (#4 at 1915043) |
 | Look test, pull request B, the build (spec section 8, 10 units): converted base body as pixel-art gaussians in PixiJS, skinned to a pose, DUEL ramps, selective outlines, key light, cast shadow, desktop and phone | 2 | pull request A | building (draft #6) |
-| CI cleanup from the #4 review: pin bun in every job, fetch only the journey times, read exactly each piece's ran.txt, no job for an empty piece | 3 | nothing | building (draft #7) |
+| CI cleanup from the #4 review: pin bun in every job, fetch only the journey times, read exactly each piece's ran.txt, no job for an empty piece | 3 | nothing | merged (#7 at a3ae52b) |
 | Look test 2, the stylized pair, spec and plan (staged path): a man and a woman of our own, from owner-approved reference sheets, with hair, clothes and painted faces (`docs/superpowers/specs/2026-11-28-look-test-2-design.md`) | 1 | nothing | in review (plan audit next) |
 | Look test 2, unit 1, sheets: test fal models, three candidate sheets for each character, the owner picks (spec section 8) | 2 | the look test 2 spec's audit | waiting |
 | The owner picks a sheet for the man and for the woman | 1 | look test 2 unit 1 | waiting |
-| Look test 2, unit 2, band map: shading by style, behind `?style=` | 2 | the look test build (#6) | waiting |
-| Look test 2, unit 3, character file and two bodies: the checker, the female and face targets, both bare bodies behind `?body=` | 2 | the look test build (#6) | waiting |
+| Look test 2, unit 2, band map and ramp table: shading by style, behind `?style=`; ramps as a table any character can fill | 2 | the look test build (#6) | waiting |
+| Look test 2, unit 3, character file and two bodies: the checker, the female and face targets, both bare bodies behind `?body=` | 2 | look test 2 unit 2 | waiting |
 | Look test 2, unit 4, parts from shapes (hard): shapes to splats, covered-body flags, hiding a part | 2 | look test 2 unit 3 | waiting |
 | Look test 2, unit 5, painted face: a face painting baked onto face splats | 2 | look test 2 unit 3 | waiting |
-| Look test 2, unit 6, authoring loop (hard): Claude writes both character files from the approved sheets; needs `ANTHROPIC_API_KEY` in the cloud environment | 2 | the owner's sheet picks, look test 2 units 3 and 4 | waiting |
+| Look test 2, unit 6, authoring loop (hard): Claude writes both character files from the approved sheets; needs `ANTHROPIC_API_KEY` in the cloud environment | 2 | the owner's sheet picks, look test 2 units 3, 4 and 5 | waiting |
 | Look test 2, unit 7, the two faces: both face paintings from the sheets | 2 | the owner's sheet picks, look test 2 unit 5 (merges after unit 6) | waiting |
 | Look test 2, unit 8, the screen and the pictures: both characters on the screen, 13 pictures, the comparison sheet | 2 | look test 2 units 2, 4, 6 and 7 | waiting |
 | Owner accepts the look (milestone 1 gate), judged on look test 2's comparison sheet | 1 | look test 2 unit 8 and the slice end | waiting |
