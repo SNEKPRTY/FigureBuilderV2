@@ -458,7 +458,8 @@ The plate is always 264 art pixels tall, and between 240 and 352 wide.
 2. `m = max(1, floor(box height in device pixels / 264))`. `W = min(352, floor(box width in
    device pixels / m))`.
 3. The canvas backing store is `W x 264`. Its CSS size is set to exactly `W * m` by `264 * m`
-   device pixels (that many divided by the pixel ratio, in CSS pixels), centred in the box, with
+   device pixels (that many divided by the pixel ratio, in CSS pixels), centred in the box with
+   the offset rounded to whole device pixels, so the browser cannot snap it a pixel off, with
    `image-rendering: pixelated`. So backing times `m` is the canvas's device size exactly, at any
    pixel ratio, and the paper shows in what is left of the box.
 4. The layout keeps the box at least 264 CSS pixels tall and 240 wide at every size in the device
@@ -598,10 +599,16 @@ Workflow changes, plus the one test that proves them:
 - The `build` job gets `oven-sh/setup-bun`, as `lint`, `typecheck` and `test` already have, so
   `pnpm build` can run `build:body`.
 - The gate requires `journeys` wherever it requires `test`.
+- The `test` job leaves `tests/journeys/` out: `bunfig.toml` sets the tests' root to `./tests`,
+  so `bun test --bail` would otherwise run the journeys with no built app and no pinned browser.
+  The job's command becomes `bun test --bail --path-ignore-patterns 'tests/journeys/**'`, and
+  the `journeys` job names its files outright. If bun's flag does not behave so, the journeys
+  move to a root of their own, `journeys/`, outside `./tests`, and every path here follows.
 - One journey, `tests/journeys/browser.test.ts`: it opens the built start page, reads its heading
   and asks Chromium for a WebGL2 context. It fails when no browser starts or WebGL2 is missing.
 
-Check: that journey passes in CI; the `journeys-ran` step is shown failing on a run where one
+Check: that journey passes in CI, in the `journeys` job only: the `test` job's log lists no
+`tests/journeys/` path, shown in the pull request; the `journeys-ran` step is shown failing on a run where one
 piece is made to skip a file, then passing; the `build` job prints bun's version. Pull request B
 then needs no workflow change.
 
