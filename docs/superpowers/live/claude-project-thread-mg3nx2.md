@@ -1,4 +1,4 @@
-- Current task: look test, pull request B (spec section 8), unit 9 done: the screen (AC17), states (AC18), drag and keys (AC15), budgets and speed (AC20, AC21), verify skill.
-- Last commit: a06fce0 (2026-11-28 21:26 UTC)
-- Next step: unit 10, goldens by CI (AC16), comparison sheet (AC23), phone steps (AC22), delete the spike; then the PR body and the review.
-- Open decisions: none. PR body deviations: disc 0.66h cut at 1.5; lines by edge facing; PERSPECTIVE_FIT; Klipp transform only; pixelGrid in render, poses in model; Tidy fills lone holes.
+- Current task: look test, pull request B (spec section 8), unit 10: golden journey written, spike deleted, comparison sheet made; pictures wait for CI to record them.
+- Last commit: 10eef8c (2026-11-28 21:27 UTC)
+- Next step: push, let CI record the 12 pictures, commit them from the artifact, update the PR body, ask the coordinator for the reviewer.
+- Open decisions: none. PR body deviations as listed in the last state.
