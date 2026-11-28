@@ -6,13 +6,16 @@ is the brief for the build: the outcome, the acceptance criteria, the boundaries
 - Written 2026-11-28 against `main` at `a3ae52b`, with the first look test's build (pull request 6,
   branch `claude/project-thread-mg3nx2`) read at `1888d29`. "Look test 1" below means that build and
   its spec, `docs/superpowers/specs/2026-11-28-look-test-design.md`. Revised the same day after
-  plan audit cycle 1 (`docs/superpowers/audits/2026-11-28-look-test-2-1-plan-audit.md`).
+  plan audit cycle 1 (`docs/superpowers/audits/2026-11-28-look-test-2-1-plan-audit.md`), which
+  passed on recheck at `fc77c0f`, and once more after the owner's word of 22:35 UTC that Claude's
+  part is done by the building session with no Claude API key (2.7, choice 5, A1 to A4, unit 6).
 - Lane of this document: 1. Lane of the build it plans: 2 (`src/render/**`, `src/model/**`,
   `package.json`). No CI workflow change, no migration, nothing in `src/format/**`.
 - Duration estimate for the build: 4 working days of sessions. Overrun point (Settings): 8 days.
-- Spend: at most 10 US dollars on fal.ai and 20 on the Claude API, from the development keys the
-  owner capped at 50 a month (`owner-rules.md`, 2026-11-28 18:58 UTC). Each script prints what its
-  run cost; the pull requests report the totals.
+- Spend: at most 10 US dollars on fal.ai, from the development key the owner capped at 50 a month
+  (`owner-rules.md`, 2026-11-28 18:58 UTC). The sheet script prints what its run cost; the pull
+  requests report the total. Nothing is spent on the Claude API: the session that builds unit 6
+  writes the characters itself (owner, 2026-11-28 22:35 UTC; choice 5).
 
 ## 1. Outcome
 
@@ -123,23 +126,24 @@ A, B and C. The script is not kept. They are sketches, not renderer output.
 
 ### 2.6 fal.ai
 
-- From this cloud session `fal.run`, `queue.fal.run` and `rest.alpha.fal.ai` answer; `fal.ai`
-  itself (the catalogue and the model pages) does not resolve. `FAL_KEY` is set.
-- So no model page could be read here. A web search (2026-11-28) names these as taking several
+- From this cloud session `fal.run`, `queue.fal.run` and `rest.alpha.fal.ai` answer, and `FAL_KEY`
+  is set. When this plan was first written `fal.ai` itself (the catalogue and the model pages) did
+  not resolve; the owner then allowed all domains (2026-11-28 22:35 UTC), and at 22:36 UTC
+  `https://fal.ai/models/fal-ai/kling-image/o1` answered 200.
+- No model page was read for this plan. A web search (2026-11-28) names these as taking several
   reference pictures: Kling O1 Image (up to 10 references, about 0.03 dollars a picture), Bria
   FIBO Edit 1.5 (1 to 4, 0.04), Gemini Flash Edit Multi (a list, 0.04), Vidu Q2
   reference-to-image (up to 3, about 0.10), Ideogram V3 Character, Seedream 4, and FLUX.2 through
   Black Forest Labs (up to 8). None is verified against fal's own pages. Unit 1 verifies and
   tests them (brief 5.4: "Test fal's current image models ... choose one, and record which").
 
-### 2.7 The Claude API
+### 2.7 Claude, without the Claude API
 
-From the `claude-api` skill's model table (cached 2026-11-03): the most capable widely released
-model is `claude-fable-5-2`, with image input, a 1M context and structured output through
-`output_config.format`. Thinking is always on and depth is set with `output_config.effort`. A
-forced `tool_choice` is refused. A response can end with `stop_reason: "refusal"`, which must be
-checked before the content is read. In this session `api.anthropic.com` answers but
-`ANTHROPIC_API_KEY` is not set, though `history.md` records it as provided (section 9).
+The owner, 2026-11-28 22:35 UTC: "we don't really need to use ANTHROPIC_API_KEY because we're
+using claude here, that's mostly for the editor once that's here". So in this test Claude is the
+session that builds unit 6: it reads the approved sheet as a picture, writes the character file,
+looks at its own renders and revises. No script calls the Claude API and no key is needed. The
+call from inside the product (brief 5.3) arrives with the editor, in a later milestone.
 
 ## 3. Choices
 
@@ -157,19 +161,18 @@ coordinator records them in `docs/superpowers/history.md`.
    several reference pictures, on the man's inputs. The winner is the one whose seven views agree
    best with each other and with the inputs, judged on a written checklist (same hair shape, same
    garments and colours in every view, arms in an A-pose, flat light, plain ground).
-4. **Model calls happen once, at authoring time, and their answers are committed.** A session
-   runs the sheet script and the authoring script; the approved sheet and Claude's answer (a
-   character file, choice 6) are committed. Every build after that, on any machine and in CI, is
+4. **Models are used once, at authoring time, and what they made is committed.** A session runs
+   the sheet script, which calls fal.ai, and then writes the character file itself (choice 5);
+   the approved sheet and the character file (choice 6) are committed. Every build after that, on any machine and in CI, is
    plain code over committed files. CI never calls a model and needs no key.
-5. **Claude model for authoring: `claude-fable-5-2`, effort `high`,** through the official
-   `@anthropic-ai/sdk` (a development dependency, used only by the authoring script), with the
-   answer constrained by a JSON schema in `output_config.format`, the server-side `fallbacks:
-   "default"` beta (header `server-side-fallback-2026-07-01`), and `stop_reason` checked. The
-   script takes whatever credential the SDK finds; an unset `ANTHROPIC_API_KEY` alone is not
-   proof there is none (`ant auth status` shows it). Review rounds are capped at 3 (brief 15 leaves the
-   cap open). fal.ai is called with plain `fetch` against its queue address, so it adds no
-   dependency.
-6. **The character file** `assets/characters/<id>/character.json` is what Claude returns and what
+5. **Claude writes the characters as the session that builds unit 6, not through the Claude API**
+   (owner, 2026-11-28 22:35 UTC). That session is on the builder's model from `CLAUDE.md`
+   Settings, on high effort because the unit is marked hard. It follows one committed instruction
+   file, `src/author/prompts/author.md`, so the editor can later send the same words through the
+   API. The repo's part is plain code with no model call: unit 3's checker and a renderer behind
+   `bun run author:character <id>`. Review rounds are capped at 3 (brief 15 leaves the cap open).
+   No package is added: fal.ai is called with plain `fetch` against its queue address.
+6. **The character file** `assets/characters/<id>/character.json` is what Claude writes and what
    the converter reads: proportion settings, parts as simple shapes, materials as DUEL ramps
    (section 5.2). It is an authoring file for this test. It is not the saved character format,
    and `src/format/**` is not touched.
@@ -222,29 +225,33 @@ AC14 by B6, AC10 by L1, AC15 by Sc2, AC16 by L5, AC20 by B7, AC23 by L6.
   and the sheet's hash matches. The approval is one dated line in `history.md`.*
 - S3. Spend stays inside this document's caps. For fal.ai the cost of a run is the pictures it
   made times the model's listed price for one, and the price, where it was read and the date go
-  in `<id>-sheet.json` and in the model test's table. For Claude it is the answer's own token
-  counts times the price table in the `claude-api` skill. *Each script prints its run's cost and
+  in `<id>-sheet.json` and in the model test's table. Claude's part costs nothing here (choice 5).
+  *The sheet script prints its run's cost and
   adds it to `docs/reference/look-test-2/spend.json`; a unit test fails when the file's total
-  passes a cap; the pull requests show the totals.*
+  passes the cap; the pull requests show the total.*
 
 **Authoring**
 
-- A1. `bun run author:character <id>` sends the approved sheet and the character's written brief
-  to Claude and writes `assets/characters/<id>/character.json`. The answer is checked against the
-  schema before anything is written: every ramp colour is a DUEL colour, every ramp has 3 to 6
+- A1. The unit 6 session reads the approved sheet and the character's written brief, follows
+  `src/author/prompts/author.md` and writes `assets/characters/<id>/character.json`.
+  `bun run author:character <id>` checks that file against the schema before anything is built: every ramp colour is a DUEL colour, every ramp has 3 to 6
   steps, every part names bones that exist, every proportion target is in the vendored set with a
   weight inside its range, and there are at most 200 shapes. *Unit tests on the checker, with
   good and bad files made from a fixed seed.*
-- A2. After each answer the script builds the character, renders it from the sheet's five body
-  angles and two head angles, and sends those renders back beside the sheet. It stops when Claude
-  reports no further change or after 3 rounds. Every round's renders and answer are kept in
-  `docs/reference/look-test-2/rounds/<id>/`. *The pull request shows the rounds.*
-- A3. A refusal, a cut-off answer or an answer that fails the check ends the script with a plain
-  message and a failing exit code, and writes nothing. The key is read from the environment only
-  and never appears in output. *Unit tests with a stand-in client: each ending, and a run with a
-  marker key whose output is searched for the marker.*
+- A2. After the check, `bun run author:character <id>` builds the character and renders it from
+  the sheet's five body angles and two head angles into the next numbered folder under
+  `docs/reference/look-test-2/rounds/<id>/`, with a copy of the character file as it stood. The
+  session looks at those renders beside the sheet and revises the file. It stops when it finds no
+  further change to make or after 3 rounds; a fourth run is refused. Each round's folder also
+  holds `notes.md`: what the session saw and what it changed. *Unit test: the round count and
+  the refusal.* *The pull request shows the rounds.*
+- A3. A character file that fails the check ends the script with a plain message naming each
+  failure and a failing exit code, and builds and renders nothing. The script reads no key and
+  calls no address outside this machine. *Unit tests: a bad file from A1's set gives each
+  message, and no round folder appears.*
 - A4. No build calls a model. *`tests/architecture.test.ts`: in `src/`, only `src/author` may
-  import `@anthropic-ai/sdk` or name a fal.ai address, and nothing imports `src/author` but
+  name a fal.ai address, nothing in `src/` or `scripts/` imports `@anthropic-ai/sdk` or names
+  `api.anthropic.com`, and nothing imports `src/author` but
   `scripts/sheet.ts`, `scripts/author-character.ts` and the tests in `tests/author/`.*
 - A5. `bun run build:body` writes each character's splat file and skeleton from the committed
   character files with a fixed seed. Two runs give identical bytes. *Unit test (AC1, for both).*
@@ -338,16 +345,16 @@ AC14 by B6, AC10 by L1, AC15 by Sc2, AC16 by L5, AC20 by B7, AC23 by L6.
 
 ```
 assets/makehuman/targets/     about 60 more CC0 targets: the female sets, face, neck, torso, legs, arms
-assets/characters/<id>/       character.json (Claude's answer, checked), face.png, brief.md (the written brief)
+assets/characters/<id>/       character.json (written by Claude, checked), face.png, brief.md (the written brief)
 src/model/character.ts        what a character file is: proportions, parts, shapes, materials, the checker
 src/model/bands.ts            ramp step names and the shading styles
 src/convert/shapes/           a shape to a triangle mesh: ellipsoid, swept tube, shell over a body region
 src/convert/parts.ts          parts from shapes: sample, transfer weights, flag the body they cover
 src/convert/face.ts           the face painting onto face splats; the finer face sampling
-src/author/                   authoring only, runs in bun: sheet.ts (fal.ai), claude.ts, prompts/, render.ts
+src/author/                   authoring only, runs in bun: sheet.ts (fal.ai), render.ts, prompts/author.md
 scripts/sheet.ts              candidate sheets for one character (whole in unit 1, a thin wrapper from unit 6)
 tests/fixtures/characters/    test-only characters (parts-test, face-test), never built into the app
-scripts/author-character.ts   thin wrapper: the authoring loop for one character
+scripts/author-character.ts   thin wrapper: check, build and render one round for one character
 docs/reference/look-test-2/   the option pictures, the approved sheets, the rounds, the comparison sheet
 ```
 
@@ -390,12 +397,14 @@ watch.
    The owner picks one for each character on one page. The pick is committed (S2).
 2. **Brief.** `assets/characters/<id>/brief.md`: a few plain lines naming the character's parts and
    colours, written from the owner's inputs (section 2.1).
-3. **Author (unit 6).** `bun run author:character <id>` sends the sheet, the brief, the schema,
-   the vendored target list with ranges, the DUEL palette and the body region names. Claude
-   answers with a character file. The script checks it, builds it, and renders the seven angles in
+3. **Author (unit 6).** The session reads `src/author/prompts/author.md`, which points it to the
+   sheet, the brief, the schema, the vendored target list with ranges, the DUEL palette and the
+   body region names, and writes the character file. `bun run author:character <id>` checks it,
+   builds it, and renders the seven angles in
    headless Chromium through the built app: `?body=<id>&pose=apose` (unit 3), then the test hook
    the journeys use (`tests/journeys/support/app.ts`) to set each view's turn, and unit 5's
-   `?zoom=` for the two head views. It sends renders and sheet back, up to 3 rounds (A2).
+   `?zoom=` for the two head views. The session compares renders and sheet and revises, up to 3
+   rounds (A2).
 4. **Face (unit 7).** The build session pixels each `face.png` by hand from the sheet's head
    views, in the character's ramps. These two are the start of the brief's eye-style library.
 5. **Build.** `bun run build:body` reads every `assets/characters/*/character.json` and writes
@@ -474,7 +483,6 @@ watch.
 | No fal model gives seven consistent views in one picture | Unit 1's test | Make the views as separate pictures from one first view and join them; the sheet's file form stays |
 | The sheet copies the style target's character, or a real face too closely | The owner's eye at approval | New candidates with the prompt changed; nothing is built from an unapproved sheet |
 | Claude's shapes do not match the sheet in 3 rounds | Unit 6's rounds | The build session edits `character.json` by hand, says so in the pull request, and the gap is reported as what the loop cannot yet do |
-| `ANTHROPIC_API_KEY` is missing in the build session | The script's first line | The owner adds it to the cloud environment (section 9); unit 6 waits, units 2 to 5 and 7 do not |
 | Shell clothes poke through each other in a pose | B6 fails at a joint | Larger offsets per layer; the outer layer's cover flag also hides the layer under it |
 | Two characters are too slow on a phone | AC22 | The ladder (5.7); then "Who" defaults to one character on a small screen |
 | Hair and collar look blobby in the Face view | The owner's eye; L4 | Sample hair at the face's finer spacing |
@@ -530,9 +538,9 @@ extra lights and stage tints; the saved character format; accounts; WebGPU; any 
 Not changed: `CLAUDE.md`, `REVIEW.md`, the shared skills, the hooks, the CI workflow, the brief.
 The repo's own `verify` skill gains the new controls in unit 8.
 
-Dependencies added: `@anthropic-ai/sdk`, exact version, as a development dependency for the
-authoring script only. The brief names the Claude API and fal.ai; fal.ai needs no package. The
-authoring scripts are not part of the shipped app (5.1).
+Dependencies added: none. fal.ai is called with `fetch`, and Claude is the building session
+(choice 5), so the Claude API package waits for the editor. The authoring scripts are not part of
+the shipped app (5.1).
 
 Not in this public repo: the owner's six input pictures. The head pictures look like photographs
 of people, and the style target is another company's character. They stay in the project's files.
@@ -568,7 +576,7 @@ changes what the screen shows or moves a picture.
 | 3 | Character file and two bodies | 2 | 2 | `src/model/character.ts`, `src/model/ramps.ts`, `src/model/poses.ts` (the `apose` entry only, not on the screen), `src/convert/body.ts`, `src/convert/targets.ts`, `src/convert/proportions/`, `scripts/build-body.ts`, `assets/makehuman/`, `assets/characters/*/character.json` (a hand-written starting file each, body and skin only), `src/look/load.ts` (`?body=`), `src/render/renderer.ts` (a loaded character's materials into the ramp table), empty `src/convert/parts.ts` and `src/convert/face.ts` with their agreed signatures, `tests/architecture.test.ts` (the `author` layer, its leave to import `convert`, A4's rule), `tests/journeys/support/mask.ts` (the mask takes a character), `tests/journeys/bodies.test.ts`, their unit tests | The checker; the vendored targets; both bare bodies built and loadable with `?body=man` and `?body=woman` in their own ramps; `build:body` still writes look test 1's body unchanged | A1's checker tests, A4, A5, B1, B2, B3 for skin; B6 on the bare bodies in `stand`; the 12 pictures do not move |
 | 4 | Parts from shapes | 2, hard | 3 | `src/convert/shapes/`, `src/convert/parts.ts`, `src/model/splats.ts` (version 2: the covering part byte), `tests/model/splats.test.ts`, `src/render/splatBit.ts`, `src/render/geometry.ts` (the visibility table), `src/look/load.ts` (reading `?hide=`), `tests/journeys/support/mask.ts` (part meshes in the mask), `tests/fixtures/characters/parts-test/`, `tests/journeys/parts.test.ts`, their unit tests | The three shape kinds as splats with weights; covered-body flags; hiding a part. Proved on the fixture character `parts-test`: one garment and one clump on each body | B3 for parts, B5, B6 with the fixture |
 | 5 | Painted face | 2 | 3 | `src/convert/face.ts`, `src/convert/sampler.ts` (finer face spacing), `src/render/camera.ts` (a `?zoom=` for tests), `tests/fixtures/characters/face-test/`, `tests/journeys/face.test.ts`, their unit tests | A face painting baked onto face splats, proved on the fixture character `face-test` with a close camera | F1, F2, F3 with the fixture |
-| 6 | Authoring loop | 2, hard | 1 (the owner's pick), 3, 4, 5 | `src/author/` (`claude.ts`, `render.ts`, `prompts/`, and `sheet.ts` moved in from unit 1's script), `scripts/author-character.ts`, `scripts/sheet.ts` (now a thin wrapper), `tests/author/`, `assets/characters/*/brief.md`, `assets/characters/*/character.json` (now Claude's), `docs/reference/look-test-2/rounds/`, `docs/reference/look-test-2/spend.json`, the dependency and the `author:character` line in `package.json` | Both character files written by Claude from the approved sheets, with their rounds | A1, A2, A3, A4, S3; B4; B6 for both characters in `stand` |
+| 6 | Authoring loop | 2, hard | 1 (the owner's pick), 3, 4, 5 | `src/author/` (`render.ts`, `prompts/author.md`, and `sheet.ts` moved in from unit 1's script), `scripts/author-character.ts`, `scripts/sheet.ts` (now a thin wrapper), `tests/author/`, `assets/characters/*/brief.md`, `assets/characters/*/character.json` (now Claude's), `docs/reference/look-test-2/rounds/`, the `author:character` line in `package.json` | Both character files written by the unit's own Claude session from the approved sheets, with their rounds; no Claude API call and no key | A1, A2, A3, A4; B4; B6 for both characters in `stand` |
 | 7 | The two faces | 2 | 1 (the owner's pick), 5 | `assets/characters/man/face.png`, `assets/characters/woman/face.png`, the `face` entry of each character file | Both faces painted from the sheets' head views | F1 to F3 on the real faces |
 | 8 | The screen and the pictures | 2 | 2, 4, 6, 7 | `src/look/`, `src/model/poses.ts`, `src/render/renderer.ts`, `src/render/camera.ts`, `src/render/klippCamera.ts`, `src/convert/proportions/kof.ts` and look test 1's body in `scripts/build-body.ts` (removed), `tests/journeys/` (screen, camera, golden, look, speed, outline), `tests/golden/look/`, `docs/superpowers/features.md`, `.claude/skills/verify/SKILL.md`, the comparison sheet | The screen of section 6 with both characters, the "anime" style as its default, 13 pictures recorded by CI, the comparison sheet, the phone steps | L1 to L6, Sc1 to Sc3, B6 in every pose, B7, look test 1's kept criteria |
 
@@ -629,12 +637,8 @@ request opened as the owner, so assign instead.
 
 ## 9. Reported, not fixed
 
-- `ANTHROPIC_API_KEY` is not set in this planning session's environment, though `history.md`
-  records a development key in the cloud environment. Unit 6 cannot call Claude without it. The
-  owner checks the environment's secrets before unit 6 starts.
-- `fal.ai` (the catalogue and model pages) is outside the cloud environment's allowed hosts; the
-  API hosts are inside. Unit 1 can call models but cannot read their pages unless the owner adds
-  `fal.ai` to the allowed domains. It can work from web search without it.
+- Settled by the owner, 2026-11-28 22:35 UTC: `ANTHROPIC_API_KEY` is not needed for this test
+  (choice 5), and all domains are allowed, so unit 1 reads fal's own model pages.
 - Whether the two head pictures are photographs of real people is not known here. They are kept
   out of the repo either way (section 7).
 - The brief (section 3) still says the base body is "reshaped to KOF-like proportions". The
