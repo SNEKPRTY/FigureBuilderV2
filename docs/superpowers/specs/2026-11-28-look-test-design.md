@@ -3,8 +3,8 @@
 Milestone 1 of the brief (`docs/superpowers/brief.md`, section 13). Staged path. This document is the
 brief for the build: the outcome, the acceptance criteria, the boundaries and the plan.
 
-- Written 2026-11-28 from `claude/kit-setup` at `d1162fe`.
-- Lane of this document: 1. Lane of the build it plans: 2 (`src/render/**`, `src/model/**`,
+- Written 2026-11-28 against `main` at `d2ffaed`.
+- Lane of this document: 1. Lane of the build it plans: 2 (`src/render/**`, shared code,
   `package.json`), with one lane 3 pull request first for the CI workflow.
 - Duration estimate for the build: 3 working days of sessions. Overrun point (Settings): 6 days.
 - Spend: none. No model call, no fal.ai call, no paid service.
@@ -28,8 +28,8 @@ Every fact here was read from source at the named commit, or measured, on 2026-1
 ### 2.1 The owner's reference
 
 - `reference/owner-reference.gif` in the project's files: 800 x 800, 1500 frames at 20 ms,
-  30,592,550 bytes. Measured sha256 `81842cc5bc2155676250e9cf56deaeb9a31de3b64057f0a6ff49ac6f4774b7b9`.
-  `docs/reference/README.md` records a different hash (`747f724b...`); see Reported, section 9.
+  30,592,550 bytes. Measured sha256 `81842cc5bc2155676250e9cf56deaeb9a31de3b64057f0a6ff49ac6f4774b7b9`,
+  the same as `docs/reference/README.md` records.
 - The GIF encoder dithered it to a 256-colour table, so its pixels are not the renderer's pixels
   (86 colours in frame 0, runs of 1 pixel almost everywhere). It can be compared by eye, not by a
   program. What a program can check is the list of properties in section 4.
@@ -514,9 +514,6 @@ ported, so it cannot bite); check colours arrive unchanged through a render targ
 
 ## 9. Reported, not fixed
 
-- `docs/reference/README.md` records the GIF's sha256 as `747f724b...`. The file in the project's
-  files measures `81842cc5...` (30,592,550 bytes), twice. One of the two is wrong, or the file
-  changed after the note was written. For the coordinator.
 - The queue's next line says the build waits on "the owner's reference GIF and its Three.js
   source". Both are in hand.
 - After this milestone: WGSL twins of every bit, so the renderer also runs on WebGPU. A queue line
