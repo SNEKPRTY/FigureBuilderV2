@@ -14,9 +14,14 @@ const out = join(process.env.JOURNEY_OUT ?? join(process.env.TMPDIR ?? '/tmp', '
 let served: Served;
 let browser: Browser;
 
+// Chromium rasters the page's tiles on several threads, and the edge pixels of the plate's rounded corner can come
+// out a shade different from one run to the next (docs/superpowers/flaky/2026-11-28-golden-screen-tablet.md).
+// One raster thread, without partial raster, paints the same picture every time.
+const STEADY_RASTER = ['--num-raster-threads=1', '--disable-partial-raster'];
+
 beforeAll(async () => {
   served = serve();
-  browser = await launch();
+  browser = await launch(STEADY_RASTER);
 });
 
 afterAll(async () => {
