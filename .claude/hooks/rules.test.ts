@@ -193,6 +193,61 @@ describe('ready and merge', () => {
   });
 });
 
+describe('cloud sessions: GraphQL is closed, so the hooks read GitHub over REST', () => {
+  // No 'pr view', 'pr list' or 'repo view' answer: the stand-in gh fails them, as GraphQL does in a cloud session.
+  const rest = (head: string, comments: string[][], files: string[][] = [[]], extra: Record<string, unknown> = {}) => ({
+    'api repos/o/r/pulls/5': { number: 5, head: { ref: 'feature', sha: head }, body: GOOD_BODY },
+    'api --paginate --slurp repos/o/r/issues/5/comments': comments.map((page, p) => page.map((body, n) => ({ body, created_at: `2026-01-0${p + 1}T0${n}:00:00Z` }))),
+    'api --paginate --slurp repos/o/r/pulls/5/reviews': [[]],
+    'api --paginate --slurp repos/o/r/pulls/5/files': files.map((page) => page.map((filename) => ({ filename }))),
+    ...extra,
+  });
+  const mcp = (name: string, input: object, gh: Record<string, unknown>) => hook({ hook_event_name: 'PreToolUse', tool_name: `mcp__github__${name}`, tool_input: { owner: 'o', repo: 'r', ...input } }, gh);
+  test('prFlow: ready and merge read the pull request over REST, with the same rule', () => {
+    const a = commit('src/a.ts', 'a');
+    expect(refused(bash('gh pr ready 5', rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(mcp('merge_pull_request', { pullNumber: 5, merge_method: 'merge' }, rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, rest(a, [[]])))).toBe(true);
+    expect(refused(bash('gh pr ready 5', rest(a, [[`${a.slice(0, 7)} PASS`, `${a.slice(0, 7)} FAIL: 1 important`]])))).toBe(true);
+    expect(refused(bash('gh pr ready 5 -R o/r', rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+  });
+  test('prFlow: every page counts, for verdicts and for changed pictures', () => {
+    const head = commit('tests/golden/home.png', 'png');
+    expect(refused(bash('gh pr ready 5', rest(head, [['first'], [`${head.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(bash('gh pr merge 5 --merge', rest(head, [[`${head.slice(0, 7)} PASS`]], [['src/a.ts'], ['tests/golden/home.png']])))).toBe(true);
+  });
+  test('prFlow: with no number, the open pull request for the branch', () => {
+    const a = commit('src/a.ts', 'a');
+    const gh = rest(a, [[`${a.slice(0, 7)} PASS`]], [[]], { 'api repos/o/r/pulls?head=o:feature&state=open': [{ number: 5 }] });
+    expect(refused(bash('gh pr ready', gh))).toBe(false);
+    expect(refused(bash('gh pr ready', { ...gh, 'api repos/o/r/pulls?head=o:feature&state=open': [] }))).toBe(true);
+  });
+  test('prFlow: when neither route can read the pull request, it is still refused', () => {
+    commit('src/a.ts', 'a');
+    expect(bash('gh pr ready 5').text).toContain('Could not read the pull request');
+    expect(refused(bash('gh pr ready 5'))).toBe(true);
+  });
+  test('the slug comes from an HTTPS, SSH or local origin remote', async () => {
+    const { slugOf } = await import(join(repo, '.claude/hooks/rules.mjs'));
+    for (const url of ['https://github.com/acme/app.git', 'git@github.com:acme/app.git', 'https://github.com/acme/app', '/srv/git/acme/app.git']) {
+      g('remote', 'set-url', 'origin', url);
+      expect(slugOf(repo)).toBe('acme/app');
+    }
+    expect(slugOf(repo, 'given/one')).toBe('given/one');
+    expect(slugOf(repo, undefined, 'https://github.com/other/thing/pull/9')).toBe('other/thing');
+  });
+  test('openPrs and drafts: create counts and reads the private flag over REST', () => {
+    const open = (n: number) => ({ 'api --paginate --slurp repos/o/r/pulls?state=open&per_page=100': [Array.from({ length: n }, (_, k) => ({ number: k })), []] });
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, open(2)))).toBe(false);
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, open(3)))).toBe(true);
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, {}))).toBe(true);
+    const lane1 = GOOD_BODY.replace('## Lane\n2', '## Lane\n1');
+    expect(refused(mcp('create_pull_request', { body: lane1, draft: false }, { ...open(0), 'api repos/o/r --jq': 'true' }))).toBe(false);
+    expect(refused(mcp('create_pull_request', { body: lane1, draft: false }, { ...open(0), 'api repos/o/r --jq': 'false' }))).toBe(true);
+  });
+});
+
 describe('finishing', () => {
   const check = (cmd: string[]) => spawnSync('node', [join(repo, '.claude/hooks/check.mjs'), 'unit', '--', ...cmd], { cwd: repo, encoding: 'utf8' });
   test('testsPass: Stop refuses while the last recorded check failed, and lets go when the platform says a stop hook is active', () => {

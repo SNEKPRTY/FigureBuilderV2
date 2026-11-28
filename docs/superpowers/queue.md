@@ -19,6 +19,9 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Look test 2, unit 7, the two faces: both face paintings from the sheets | 2 | the owner's sheet picks, look test 2 unit 5 (merges after unit 6) | waiting |
 | Look test 2, unit 8, the screen and the pictures: both characters on the screen, 13 pictures, the comparison sheet | 2 | look test 2 units 2, 4, 6 and 7 | waiting |
 | Owner accepts the look (milestone 1 gate), judged on look test 2's comparison sheet | 1 | look test 2 unit 8 and the slice end | waiting |
+| Rule hooks read GitHub over REST when GraphQL is closed (cloud sessions), owner's yes 2026-11-28 23:03 UTC | 3 | nothing | in review (draft #13) |
+| Kit: carry the hooks' REST fallback (#13) into the kit website's hooks source, publish the kit and tag v4 | 3 | #13 | waiting |
+| High priority, next after the current work. Security: on this public repo the hook counts any commenter's '<hash> PASS' as a review verdict; restrict verdicts to trusted authors (repo collaborators / the owner's sessions) | 3 | #13 | waiting |
 | Uptime check and one-command rollback for the pages.dev app | 3 | the first deploy | waiting |
 | Mockups: every wizard step as a clickable screen in the Wada paper style | 2 | the owner accepting the look | waiting |
 | Reference sheet step and the Claude authoring loop | 2 | mockups | waiting |
