@@ -22,9 +22,9 @@ export const POSES = {
     'foot.L': turn(X, -40), 'foot.R': turn(X, -40),
     'upperarm01.L': turn(Z, -20), 'upperarm01.R': turn(Z, 20),
   },
-  // For tests only (?pose=guard): the right arm raised toward the upper left, the left forearm across the torso.
+  // For tests only (?pose=guard): the right arm raised toward the upper left and forward, so it shades the chest; the left forearm across the torso.
   guard: {
-    'upperarm01.R': turn(Z, -95),
+    'upperarm01.R': quatMul(turn(X, 45), turn(Z, -140)),
     'upperarm01.L': quatMul(turn(Y, -30), turn(Z, -30)), 'lowerarm01.L': turn(Y, -75),
   },
 } satisfies Record<string, Pose>;

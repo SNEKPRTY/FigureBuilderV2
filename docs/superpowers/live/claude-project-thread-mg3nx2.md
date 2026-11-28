@@ -1,4 +1,4 @@
-- Current task: look test, pull request B (spec section 8), unit 5 done: splats draw with no holes (AC4), one art-pixel grid (AC6), hard alpha (AC9).
-- Last commit: 4cb1b1f (2026-11-28 20:44 UTC)
-- Next step: unit 6, vote and shade journeys (AC7, AC10, AC11).
-- Open decisions: none. Spec 5.3's disc radius 0.33h leaves holes; following 5.2's scale 0.66h cut at 1.5 (2.2 step 2) instead, to be named in the PR body.
+- Current task: look test, pull request B (spec section 8), unit 6 done: only ramp colours (AC7), banded light (AC10), cast shadow (AC11).
+- Last commit: 6496fac (2026-11-28 20:49 UTC)
+- Next step: unit 7, clean and outline journeys (AC12, AC13).
+- Open decisions: none. Spec 5.3's disc radius 0.33h leaves holes; following 5.2's scale 0.66h cut at 1.5 (2.2 step 2) instead, to be named in the PR body. Posed shoulders show a few holes: AC14 in unit 8.
