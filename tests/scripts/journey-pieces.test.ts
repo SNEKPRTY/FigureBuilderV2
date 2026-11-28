@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { deal, piecesFromRules, readTimes } from '../../scripts/journey-pieces';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { deal, journeyFiles, piecesFromRules, readTimes } from '../../scripts/journey-pieces';
 
 const all = (pieces: string[][]) => pieces.flat().sort();
 
@@ -56,4 +59,16 @@ describe('reading the times main recorded', () => {
 describe('the piece count', () => {
   test('comes from Settings in CLAUDE.md', () => expect(piecesFromRules()).toBe(6));
   test('a rules file without it is refused', () => expect(() => piecesFromRules('# Settings')).toThrow());
+});
+
+describe('finding the journeys', () => {
+  test('finds every file bun treats as a test, at any depth', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'journeys-'));
+    const names = ['a.test.ts', 'b_test.tsx', 'c.spec.js', 'd_spec.jsx', 'sub/deep/e.test.ts', 'sub/f.spec.tsx'];
+    for (const n of [...names, 'helper.ts', 'notes.md', 'sub/fixture.json']) {
+      mkdirSync(dirname(join(dir, n)), { recursive: true });
+      writeFileSync(join(dir, n), '');
+    }
+    expect(journeyFiles(dir)).toEqual(names.map((n) => `${dir}/${n}`).sort());
+  });
 });

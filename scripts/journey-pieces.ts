@@ -43,8 +43,16 @@ export function piecesFromRules(rules = readFileSync('CLAUDE.md', 'utf8')): numb
   return n;
 }
 
+// bun's own test file names, so no file bun would run as a test is left out of the pieces.
+const testName = /(\.test|_test|\.spec|_spec)\.(ts|tsx|js|jsx)$/;
+
+/** Every test file under the journeys folder, at any depth. */
 export const journeyFiles = (dir = 'tests/journeys') =>
-  readdirSync(dir).filter((f) => f.endsWith('.test.ts')).sort().map((f) => `${dir}/${f}`);
+  readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .map((f) => f.split('\\').join('/'))
+    .filter((f) => testName.test(f))
+    .sort()
+    .map((f) => `${dir}/${f}`);
 
 // CLI: bun scripts/journey-pieces.ts [<dir of main's junit reports>]
 if (import.meta.main) {
