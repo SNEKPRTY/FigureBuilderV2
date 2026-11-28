@@ -11,6 +11,7 @@
   "openPrs": { "mode": "enforce" },
   "prFlow": {
     "mode": "enforce",
+    "reviewers": ["mcthaydt"],
     "notesPaths": [
       "docs/superpowers/progress.md",
       "docs/superpowers/history.md",
