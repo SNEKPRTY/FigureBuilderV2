@@ -82,7 +82,14 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       # No retries anywhere: a test that needs one has a bug (release skill, Making CI fast).
-      - run: bun test --bail
+      # The journeys need the built app and the pinned browser, so they run in the journeys job only.
+      - run: bun test --bail --path-ignore-patterns 'tests/journeys/**' --reporter=junit --reporter-outfile=unit.xml
+      - name: Unit tests ran no journey
+        run: |
+          files=$(grep -oE '<testsuite name="[^"]*" file="[^"]*"' unit.xml | grep -oE 'file="[^"]*"' | sort -u)
+          echo "$files"
+          if [ -z "$files" ]; then echo "::error::The unit test report lists no files."; exit 1; fi
+          if echo "$files" | grep -q 'tests/journeys/'; then echo "::error::The unit tests ran a journey."; exit 1; fi
       - run: bun test ./.claude/hooks/
 
   build:
@@ -91,6 +98,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The look test's build converts the body in bun (spec 5.2), so the build needs bun too.
+      - uses: oven-sh/setup-bun@v2
+      - run: bun --version
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
@@ -98,6 +108,81 @@ jobs:
       - run: pnpm build
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist, retention-days: 3 }
+
+  # Deals tests/journeys/ into the pieces Settings names, by the times the last green main run recorded.
+  journey-pieces:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    outputs:
+      matrix: ${{ steps.deal.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Fetch the journey times main recorded
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -b main -e push -s success -L 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ]; then echo "No green main run yet."; exit 0; fi
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'journeys-*' -D times || echo "Main run $run kept no journey times."
+      - id: deal
+        run: bun scripts/journey-pieces.ts times
+
+  # Browser tests, in the Playwright image pinned by digest so the browser is never installed here.
+  journeys:
+    needs: [changes, journey-pieces]
+    if: needs.changes.outputs.code == 'true'
+    name: journeys (piece ${{ matrix.piece }})
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.journey-pieces.outputs.matrix) }}
+    env:
+      FILES: ${{ matrix.files }}
+      # Journeys save their screenshots and new or changed pictures here; the piece uploads it.
+      JOURNEY_OUT: piece
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p piece && touch piece/ran.txt
+      - if: env.FILES == ''
+        run: echo "No journeys were dealt to this piece."
+      # setup-bun unpacks a zip and the image has no unzip; bun's npm package needs none. Latest, like setup-bun elsewhere.
+      - if: env.FILES != ''
+        run: npm install -g bun && bun --version
+      - if: env.FILES != ''
+        uses: pnpm/action-setup@v4
+      - if: env.FILES != ''
+        run: pnpm install --frozen-lockfile
+      - if: env.FILES != ''
+        run: pnpm build
+      - if: env.FILES != ''
+        name: Run this piece's journeys
+        run: bun test --bail --reporter=junit --reporter-outfile=piece/times.xml $(printf './%s ' $FILES)
+      # The list comes from bun's own report, so it names what ran, not what was asked for.
+      - if: always() && env.FILES != ''
+        name: List the files that ran
+        run: grep -oE '<testsuite name="[^"]*" file="[^"]*"' piece/times.xml | grep -oE 'file="[^"]*"' | sed -E 's/file="(.*)"/\1/' | sort -u > piece/ran.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'journeys-${{ matrix.piece }}', path: piece, retention-days: 14, if-no-files-found: error }
+
+  journeys-ran:
+    needs: [changes, journeys]
+    # Runs when a piece fails, so it still names what ran; not when a newer push cancelled the run.
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'journeys-*', path: pieces }
+      - name: journeys-ran
+        run: bun scripts/journeys-ran.ts pieces
 
   # Each pull request gets its own preview link; main deploys to production. No migrations, no real data on previews.
   deploy:
@@ -126,7 +211,7 @@ jobs:
   # The one required check. It passes only when every applicable check ran and passed.
   gate:
     if: always()
-    needs: [changes, commit-authors, lint, typecheck, test, build, deploy]
+    needs: [changes, commit-authors, lint, typecheck, test, build, journey-pieces, journeys, journeys-ran, deploy]
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -139,7 +224,7 @@ jobs:
           echo "$RESULTS" | node -e '
             const n = JSON.parse(require("fs").readFileSync(0, "utf8"));
             const code = process.env.CODE === "true", pr = process.env.EVENT === "pull_request", deploys = process.env.DEPLOYS === "true";
-            const must = ["changes", ...(pr ? ["commit-authors"] : []), ...(code ? ["lint", "typecheck", "test", "build"] : []), ...(code && deploys ? ["deploy"] : [])];
+            const must = ["changes", ...(pr ? ["commit-authors"] : []), ...(code ? ["lint", "typecheck", "test", "build", "journey-pieces", "journeys", "journeys-ran"] : []), ...(code && deploys ? ["deploy"] : [])];
             const bad = must.filter((j) => n[j]?.result !== "success");
             for (const [j, v] of Object.entries(n)) console.log(j, v.result);
             if (bad.length) { console.error("Not passed: " + bad.join(", ")); process.exit(1); }'
