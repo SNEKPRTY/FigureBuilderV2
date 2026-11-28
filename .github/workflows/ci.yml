@@ -162,7 +162,7 @@ jobs:
         run: pnpm build
       - if: env.FILES != ''
         name: Run this piece's journeys
-        run: echo "Made to skip its files, to show journeys-ran fails. Reverted by the next commit."
+        run: bun test --bail --reporter=junit --reporter-outfile=piece/times.xml $(printf './%s ' $FILES)
       # The list comes from bun's own report, so it names what ran, not what was asked for.
       - if: always() && env.FILES != ''
         name: List the files that ran
