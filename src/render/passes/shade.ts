@@ -63,7 +63,13 @@ vec4 effect(vec2 uv) {
     ns[i] = same[i] ? shadeStep(n) : -1.0;
   }
   s = cleanStep(s, ns, same);
-  vec2 o = outlineStep(s, steps, c.mat, c.part, c.dist, nSolid, nMat, nPart, nDist);
+  // Which way the edge faces: the sum of the directions to empty cells among all eight neighbours, so a
+  // staircase edge reads as the slope it draws, not as its separate steps.
+  vec2 outward = vec2(0.0);
+  for (int i = 0; i < 4; i++) if (!nSolid[i]) outward += dirs[i];
+  vec2 diag[4] = vec2[4](vec2(1.0, 1.0), vec2(-1.0, 1.0), vec2(1.0, -1.0), vec2(-1.0, -1.0));
+  for (int i = 0; i < 4; i++) if (!cellAt(cell + diag[i]).solid) outward += diag[i] * 0.7071;
+  vec2 o = outlineStep(s, steps, c.mat, c.part, c.dist, outward, nSolid, nMat, nPart, nDist);
   s = o.x;
   if (uDebug > 2.5) return vec4(c.mat / 255.0, c.part / 255.0, 0.0, 1.0);
   if (uDebug > 1.5) return vec4(o.y, s / 255.0, c.mat / 255.0, 1.0);

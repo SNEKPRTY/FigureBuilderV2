@@ -6,7 +6,7 @@ import type { Q, V3 } from '../lib/maths';
 import type { Pose, SkeletonData } from '../model/skeleton';
 import { partId } from '../model/ramps';
 import type { SplatSet } from '../model/splats';
-import { frame, lightDirection, SHOTS, type Framing, type ShotName } from './camera';
+import { frame, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
 import { splatGeometry } from './geometry';
 import { LookPass, lookUniforms } from './lookPass';
 import { DEBUG } from './passes/shade';
@@ -132,6 +132,8 @@ export class SplatRenderer {
     s.uArt = new Float32Array([this.width, ART_HEIGHT]);
     s.uDepth = depth;
     s.uLight = new Float32Array([...dir, 0.22]);
+    const [lx, ly] = lightOnPlate(f, dir);
+    s.uLightScreen = new Float32Array([lx, -ly]); // the passes count cells from the top row down
     s.uShadow = v.shadow ? 1 : 0;
     s.uLines = v.lines ? 1 : 0;
     s.uTidy = v.tidy ? 1 : 0;

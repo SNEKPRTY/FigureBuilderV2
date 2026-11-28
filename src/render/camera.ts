@@ -54,3 +54,20 @@ export function lightDirection(stop: number): [number, number, number] {
   const up = Math.PI / 4;
   return [Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)];
 }
+
+/** The key light's direction as seen on the plate, a unit vector with y up: where an edge faces the light. */
+export function lightOnPlate(f: Framing, toLight: [number, number, number]): [number, number] {
+  const fw = [f.target[0] - f.position[0], f.target[1] - f.position[1], f.target[2] - f.position[2]];
+  const fl = Math.hypot(fw[0]!, fw[1]!, fw[2]!);
+  const [fx, fy, fz] = [fw[0]! / fl, fw[1]! / fl, fw[2]! / fl];
+  // right = forward x world up; up = right x forward
+  let rx = -fz, rz = fx;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl;
+  rz /= rl;
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  const x = toLight[0] * rx + toLight[2] * rz;
+  const y = toLight[0] * ux + toLight[1] * uy + toLight[2] * uz;
+  const l = Math.hypot(x, y) || 1;
+  return [x / l, y / l];
+}

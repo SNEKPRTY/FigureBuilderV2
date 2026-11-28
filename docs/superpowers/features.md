@@ -5,3 +5,5 @@ One line per journey a person can take, with the test that drives it. `tests/fea
 - Open the app and get a browser with WebGL2: `tests/journeys/browser.test.ts`
 - Look at the body on the look test plate, turn it, change the view, pose, light and size: `tests/journeys/look.test.ts`
 - See the plate sharp at any screen size and pixel ratio: `tests/journeys/grid.test.ts`
+- See outlines on the shadow side of the body, in its own colours: `tests/journeys/outline.test.ts`
+- See the body shaded by the key light, with cast shadows: `tests/journeys/shade.test.ts`

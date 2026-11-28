@@ -1,4 +1,4 @@
-- Current task: look test, pull request B (spec section 8), unit 6 done: only ramp colours (AC7), banded light (AC10), cast shadow (AC11).
-- Last commit: 6496fac (2026-11-28 20:49 UTC)
-- Next step: unit 7, clean and outline journeys (AC12, AC13).
-- Open decisions: none. Spec 5.3's disc radius 0.33h leaves holes; following 5.2's scale 0.66h cut at 1.5 (2.2 step 2) instead, to be named in the PR body. Posed shoulders show a few holes: AC14 in unit 8.
+- Current task: look test, pull request B (spec section 8), unit 7 done: ramp-coloured outlines (AC12), selective outlines (AC13).
+- Last commit: c9770d7 (2026-11-28 20:58 UTC)
+- Next step: unit 8, poses and the Klipp camera (AC14, AC15); posed shoulders show single-pixel holes.
+- Open decisions: none. Deviations for the PR body: disc 0.66h cut at 1.5 (not 5.3's 0.33h); silhouette lines chosen by the way the edge faces the light on the plate (not by step), as AC13 needs.

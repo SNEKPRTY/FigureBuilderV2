@@ -18,6 +18,7 @@ export function lookUniforms(): LookUniforms {
       uArt: { ...art, value: art.value.slice() },
       uDepth: depth(),
       uLight: { value: new Float32Array([0, 0.7, 0.7, 0.25]), type: 'vec4<f32>' }, // direction to the light, ambient
+      uLightScreen: { value: new Float32Array([0, 1]), type: 'vec2<f32>' }, // the light's way on the plate, in cells
       uKey: { value: 0.8, type: 'f32' },
       uShadow: { value: 1, type: 'f32' },
       uLines: { value: 1, type: 'f32' },
