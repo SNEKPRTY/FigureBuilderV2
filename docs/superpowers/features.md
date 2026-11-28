@@ -1,0 +1,6 @@
+# Feature map
+
+One line per journey a person can take, with the test that drives it. `tests/features.test.ts` fails when a line names a test file that does not exist.
+
+- Open the app and get a browser with WebGL2: `tests/journeys/browser.test.ts`
+- Look at the body on the look test plate, turn it, change the view, pose, light and size: `tests/journeys/look.test.ts`

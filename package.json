@@ -15,6 +15,9 @@
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@pixi/3d": "0.1.0",
+    "@pmndrs/klipp": "0.19.0",
+    "pixi.js": "8.23.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
