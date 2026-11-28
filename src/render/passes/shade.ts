@@ -38,13 +38,35 @@ Cell rawCell(vec2 c) {
   return r;
 }
 
-// Tidy also fills a lone hole: an empty pixel with solid pixels on all four sides takes the one above, so
-// neither it nor its neighbours draw an edge there.
+// Gaps between splats, not gaps in the body, filled whether Tidy is on or off. Splats seen side-on are
+// thinner than a pixel and leave them at some turns and tilts (the 2026-11-28 review found 1 to 6 a view).
+// - A hole or a notch: an empty pixel with solid pixels on three or four sides takes the nearest of them
+//   (a two-pixel hole leaves each of its pixels with three).
+// - A seam: an empty pixel between two solid pixels of one surface (opposite sides, nearly the same depth)
+//   takes the nearer of the two, unless it is a channel running the other way, such as between two fingers.
+Cell nearer(Cell a, Cell b) {
+  if (a.dist <= b.dist) return a;
+  return b;
+}
+
 Cell cellAt(vec2 c) {
   Cell r = rawCell(c);
-  if (r.solid || uTidy < 0.5) return r;
-  Cell up = rawCell(c + vec2(0.0, -1.0));
-  if (up.solid && rawCell(c + vec2(0.0, 1.0)).solid && rawCell(c + vec2(1.0, 0.0)).solid && rawCell(c + vec2(-1.0, 0.0)).solid) return up;
+  if (r.solid) return r;
+  Cell lt = rawCell(c + vec2(-1.0, 0.0)), rt = rawCell(c + vec2(1.0, 0.0));
+  Cell up = rawCell(c + vec2(0.0, -1.0)), dn = rawCell(c + vec2(0.0, 1.0));
+  int around = int(lt.solid) + int(rt.solid) + int(up.solid) + int(dn.solid);
+  if (around >= 3) {
+    Cell best = r;
+    best.dist = 1e30;
+    if (lt.solid) best = nearer(best, lt);
+    if (rt.solid) best = nearer(best, rt);
+    if (up.solid) best = nearer(best, up);
+    if (dn.solid) best = nearer(best, dn);
+    return best;
+  }
+  float seam = 0.02 * (uDepth.y - uDepth.x);
+  if (lt.solid && rt.solid && abs(lt.dist - rt.dist) < seam && (up.solid || dn.solid)) return nearer(lt, rt);
+  if (up.solid && dn.solid && abs(up.dist - dn.dist) < seam && (lt.solid || rt.solid)) return nearer(up, dn);
   return r;
 }
 

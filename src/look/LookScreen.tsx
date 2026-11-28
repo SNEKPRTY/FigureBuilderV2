@@ -13,7 +13,7 @@ const POSE_NAMES: Record<string, string> = { stand: 'Stand', arms: 'Arms', crouc
 const SIZES = [[110, 'Small'], [165, 'Medium'], [220, 'Big']] as const;
 const LIGHT_WORDS = ['in front', 'front right', 'right', 'back right', 'behind', 'back left', 'left', 'front left'];
 
-type State = { is: 'loading' } | { is: 'ready' } | { is: 'error'; why: 'no-webgl2' | 'no-file' };
+type State = { is: 'loading' } | { is: 'ready' } | { is: 'error'; why: 'no-webgl2' | 'no-file' | 'no-draw' };
 type Speed = { fps: number; load: number; response: number };
 
 export function LookScreen() {
@@ -69,12 +69,20 @@ export function LookScreen() {
     (async () => {
       try {
         if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no-webgl2');
-        const body = await loadBody();
-        r = await SplatRenderer.create(body.splats, body.skeleton);
-        if (gone) return r.renderer.destroy();
+        // Any failure to fetch or read the body is the file's; anything after it is the drawing's.
+        const body = loadBody().then(
+          (b) => (performance.mark('look:body'), b),
+          () => {
+            throw new Error('no-file');
+          },
+        );
+        r = await SplatRenderer.create(body);
+        performance.mark('look:renderer');
+        if (gone) return r.destroy();
         renderer.current = r;
         box.current!.appendChild(r.canvas);
         paint(viewRef.current, poseRef.current);
+        performance.mark('look:first');
         loadedAt.current = Math.round(performance.now());
         setSpeed((s) => ({ ...s, load: loadedAt.current }));
         stops.push(
@@ -102,7 +110,8 @@ export function LookScreen() {
           },
         });
       } catch (e) {
-        const why = String(e).includes('no-webgl2') ? 'no-webgl2' : 'no-file';
+        const text = String(e);
+        const why = text.includes('no-webgl2') ? 'no-webgl2' : text.includes('no-file') ? 'no-file' : 'no-draw';
         setState({ is: 'error', why });
         Object.assign(hook, { state: 'error', error: why });
       }
@@ -112,15 +121,19 @@ export function LookScreen() {
       stops.forEach((s) => s());
       stops = [];
       r?.canvas.remove();
-      r?.renderer.destroy();
+      r?.destroy();
       renderer.current = undefined;
     };
   }, [attempt, paint, change]);
 
-  // The speed readout: frames a second over the last second, while it is shown.
+  // The speed readout: frames a second over the last second while the body moves. A still plate draws no
+  // frames, so the last reading taken while it moved stays up rather than a 0 that reads as slow.
   useEffect(() => {
     if (!showSpeed) return;
-    const t = setInterval(() => setSpeed((s) => ({ ...s, fps: speedOf(frames.current).fps })), 500);
+    const t = setInterval(() => {
+      const fps = speedOf(frames.current).fps;
+      if (fps > 2) setSpeed((s) => ({ ...s, fps }));
+    }, 500);
     return () => clearInterval(t);
   }, [showSpeed]);
 
@@ -157,7 +170,9 @@ export function LookScreen() {
               <p>
                 {state.why === 'no-webgl2'
                   ? "This browser can't draw the body. Try Chrome, Edge or Firefox, or a newer phone."
-                  : "The body didn't load. Check the internet connection, then try again."}
+                  : state.why === 'no-file'
+                    ? "The body didn't load. Check the internet connection, then try again."
+                    : "Something went wrong drawing the body. Try again."}
               </p>
               <button type="button" onClick={() => setAttempt((a) => a + 1)}>
                 Try again
@@ -166,7 +181,7 @@ export function LookScreen() {
           )}
           {showSpeed && state.is === 'ready' && (
             <p className="speed">
-              {speed.fps} frames a second · ready in {(speed.load / 1000).toFixed(1)} s · answers in {speed.response} ms
+              {speed.fps ? `${speed.fps} frames a second` : 'Turn the body to count frames'} · ready in {(speed.load / 1000).toFixed(1)} s · answers in {speed.response} ms
             </p>
           )}
         </div>

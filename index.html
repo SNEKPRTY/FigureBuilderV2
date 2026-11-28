@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FigureBuilder</title>
+    <!-- The body starts downloading with the page's script, not after it (AC21: first picture within 3 s). -->
+    <link rel="preload" href="/look/body.splats" as="fetch" type="application/octet-stream" crossorigin="anonymous" />
+    <link rel="preload" href="/look/body.skeleton.json" as="fetch" type="application/json" crossorigin="anonymous" />
   </head>
   <body>
     <div id="root"></div>

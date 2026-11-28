@@ -20,8 +20,5 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Exports and runtime package | 3 | full lighting | waiting |
 | Accounts and storage (brought forward if hosting needs it) | 3 | exports | waiting |
 | WGSL twins of the splat shader bits, so the renderer also runs on WebGPU | 2 | the owner accepting the look | waiting |
-| Pin bun's version in every CI job (pre-existing, from the review of #4) | 3 | nothing | waiting |
 
 The order follows the brief's milestones (section 13). Nothing goes past the look test until the owner accepts the look.
-
-Nits from the review of #4, fixed when those files are next touched: the times fetch downloads whole `journeys-*` artifacts and hides download errors; `journeys-ran` reads any file ending `ran.txt`; empty pieces still pull the image.

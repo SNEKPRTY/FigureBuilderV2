@@ -1,15 +1,15 @@
 // The splat renderer: one skinned mesh of splats in a @pixi/3d view, drawn at twice the art resolution, then
 // voted, shaded and outlined into a render texture of art pixels that the canvas shows one to one.
 import { DirectionalLight, Mesh3D, Skeleton, View3D } from '@pixi/3d';
-import { autoDetectRenderer, Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
+import { autoDetectRenderer, Container, RenderTexture, Sprite, TexturePool, type Renderer } from 'pixi.js';
 import type { Q, V3 } from '../lib/maths';
 import type { Pose, SkeletonData } from '../model/skeleton';
 import { partId } from '../model/ramps';
 import type { SplatSet } from '../model/splats';
 import { frame, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
 import { splatGeometry } from './geometry';
+import { GlCounters } from './glCounters';
 import { LookPass, lookUniforms } from './lookPass';
-import { idsOutput, nrmOutput } from './outputs';
 import { LookCamera } from './klippCamera';
 import { DEBUG } from './passes/shade';
 import { splatMaterial } from './splatMaterial';
@@ -29,7 +29,6 @@ export type View = {
 
 export const ART_HEIGHT = 264;
 export const SAMPLES = 2;
-const SCENE_OUTPUTS = [idsOutput, nrmOutput];
 
 export class SplatRenderer {
   readonly view: View3D;
@@ -51,9 +50,11 @@ export class SplatRenderer {
 
   private constructor(
     readonly renderer: Renderer,
+    private readonly gl: GlCounters,
     private readonly splats: SplatSet,
     private readonly bones: SkeletonData & { height: number },
   ) {
+    this.fitScene();
     this.out = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1, scaleMode: 'nearest' });
     this.scratch = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1 });
     this.screen.addChild(this.sprite = new Sprite(this.out));
@@ -76,18 +77,25 @@ export class SplatRenderer {
     this.uniforms.shade.uniforms.uBodyHeight = bones.height;
   }
 
-  static async create(splats: SplatSet, bones: SkeletonData & { height: number }) {
-    const renderer = await autoDetectRenderer({
-      preference: 'webgl',
-      width: 240,
-      height: ART_HEIGHT,
-      resolution: 1,
-      antialias: false,
-      backgroundAlpha: 0,
-      preserveDrawingBuffer: true,
-    });
+  /**
+   * Starts the WebGL2 context (and the engine's code it loads) while the body is still downloading, then builds
+   * the renderer when both are ready, so the first picture waits for the slower of the two, not their sum.
+   */
+  static async create(body: Promise<{ splats: SplatSet; skeleton: SkeletonData & { height: number } }>) {
+    const [renderer, { splats, skeleton }] = await Promise.all([
+      autoDetectRenderer({
+        preference: 'webgl',
+        width: 240,
+        height: ART_HEIGHT,
+        resolution: 1,
+        antialias: false,
+        backgroundAlpha: 0,
+        preserveDrawingBuffer: true,
+      }),
+      body,
+    ]);
     if (!('gl' in renderer) || !(renderer.gl instanceof WebGL2RenderingContext)) throw new Error('no-webgl2');
-    return new SplatRenderer(renderer as Renderer, splats, bones);
+    return new SplatRenderer(renderer as Renderer, new GlCounters(renderer.gl), splats, skeleton);
   }
 
   get canvas() {
@@ -98,6 +106,7 @@ export class SplatRenderer {
   resize(width: number) {
     if (width === this.width) return;
     this.width = width;
+    this.fitScene();
     this.renderer.resize(width, ART_HEIGHT);
     // A new texture and sprite: a resized one keeps its first frame, and the sprite squeezed the plate into it.
     const old = this.out;
@@ -109,6 +118,25 @@ export class SplatRenderer {
     this.view.width = width;
     this.view.height = ART_HEIGHT;
     this.view.passes = [...this.view.passes]; // rebuild the graph at the new size
+  }
+
+  /**
+   * Tells pixi's texture pool the scene's size, so the graph's scene textures are made at exactly that size.
+   * Without it the pool rounds 704 x 528 up to 1024 x 1024 (about 16 MB for the 3 colour and depth targets).
+   */
+  private fitScene() {
+    TexturePool.setScreenSize(this.sceneKey, this.width * SAMPLES, ART_HEIGHT * SAMPLES, 1);
+  }
+
+  /** A key for the scene's size in the pool that no renderer uses (renderer uids count up from 0). */
+  private get sceneKey() {
+    return -1 - this.renderer.uid;
+  }
+
+  /** Stops drawing and gives back what the renderer and the scene's size in the pool hold. */
+  destroy() {
+    TexturePool.removeScreen(this.sceneKey);
+    this.renderer.destroy();
   }
 
   /** A 512 shadow map for a plate under 400 CSS pixels wide, else 1024 (spec 5.7). */
@@ -175,17 +203,18 @@ export class SplatRenderer {
     return { viewProjection: Array.from(this.view.camera.viewProjection.elements), framing: this.framing, width: this.width, height: ART_HEIGHT };
   }
 
+  /** What the GPU holds now, read from the WebGL calls (AC20), beside the splats drawn. */
   counters() {
+    const g = this.gl.read();
     return {
       splats: this.splats.count,
       vertices: this.vertices,
       geometryBytes: this.geometryBytes,
-      // The engine's presets: low 512, medium 1024 (high 2048 is never used).
-      shadowMap: ({ low: 512, medium: 1024, high: 2048 } as Record<string, number>)[String(this.view.shadowQuality)] ?? 0,
-      // The scene's own colour plus the outputs the look pass asks for.
-      colourAttachments: 1 + SCENE_OUTPUTS.length,
-      floatTargets: SCENE_OUTPUTS.filter((o) => String(o.format).includes('float')).length,
-      sceneTarget: [this.view.width * Number(this.view.resolution), this.view.height * Number(this.view.resolution)],
+      shadowMap: g.shadowMap,
+      colourAttachments: g.colourAttachments,
+      floatTargets: g.floatTargets,
+      sceneTarget: g.largestColour,
+      targetBytes: g.targetBytes,
     };
   }
 }

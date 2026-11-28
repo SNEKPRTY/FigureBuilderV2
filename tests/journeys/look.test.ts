@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Browser, Page } from 'playwright';
 import { launch, open, ready, serve, shoot, type Served } from './support/app';
+import { POSES, SCREEN_POSES } from '../../src/model/poses';
 import { coverage, sourceMask } from './support/mask';
 
 let served: Served;
@@ -73,4 +74,33 @@ describe('the look test', () => {
       }
       expect(report).toEqual([]);
     }, 120_000);
+
+  // AC4 and AC14 between the fixed angles: a drag passes through every turn and tilt, so 60 seeded views in the
+  // screen's poses, sizes and shots, Tidy on and off, with no interior hole in any. The 2026-11-28 review found
+  // 1 to 6 hole pixels a view here before the fill step. A view may sit at most 2 pixels outside the source
+  // outline (seen: 0 to 2, where a filled notch meets the silhouette); AC4's fixed angles above still allow none.
+  test('no holes at any turn and tilt, in every pose', async () => {
+    let seed = 20261128;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+    const pick = <T>(xs: readonly T[]) => xs[Math.floor(rnd() * xs.length)]!;
+    const report: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      const pose = SCREEN_POSES[i % SCREEN_POSES.length]!;
+      const view = { shot: pick(['front', 'angle', 'above']), pixels: pick([110, 165, 220]), turn: Math.round(rnd() * 3600) / 10, lift: Math.round(-600 + rnd() * 1400) / 10, tidy: i % 2 === 0 };
+      const r = await page.evaluate(
+        ({ view, pose }) => {
+          const look = (window as any).__look;
+          look.show({ ...view, lines: false, ground: false }, pose);
+          const p = look.pixels();
+          return { width: p.width, height: p.height, alpha: Array.from(p.data as Uint8ClampedArray).filter((_, i) => i % 4 === 3), vp: look.camera().viewProjection };
+        },
+        { view, pose },
+      );
+      const solid = Uint8Array.from(r.alpha, (v: number) => (v === 255 ? 1 : 0));
+      const c = coverage(sourceMask(r.vp, r.width, r.height, POSES[pose]), solid, r.width, r.height);
+      const holes = Math.round((1 - c.inside) * c.insideCount);
+      if (holes > 0 || c.edgeGaps > 0 || c.outside > 2) report.push(`${pose} ${JSON.stringify(view)}: holes ${holes}, edge gaps ${c.edgeGaps}, outside ${c.outside}`);
+    }
+    expect(report).toEqual([]);
+  }, 240_000);
 });

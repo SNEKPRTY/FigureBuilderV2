@@ -1,9 +1,10 @@
-// Wires the passes after the scene into the engine's render graph: two vote passes at art resolution, then
-// shade, clean, outline and present into a render texture the app owns.
+// Wires the passes after the scene into the engine's render graph: two vote passes at art resolution, two fill
+// passes, then shade, clean, outline and present into a render texture the app owns.
 import { FullscreenPass, Pass3D, type PassContext, type RenderGraph } from '@pixi/3d';
 import { UniformGroup, type RenderTexture } from 'pixi.js';
 import { idsOutput, nrmOutput } from './outputs';
 import { rampUniforms } from './passes/ramps';
+import { fillIdsFragment, fillShapeFragment } from './passes/fill';
 import { shadeFragment } from './passes/shade';
 import { voteIdsFragment, voteShapeFragment } from './passes/vote';
 
@@ -49,7 +50,11 @@ export class LookPass extends Pass3D {
     const renderer = ctx.renderer as never;
     graph.addPass(new FullscreenPass({ renderer, label: 'lookVoteIds', fragment: voteIdsFragment, uniforms: this.uniforms.vote, reads, writes: ids }));
     graph.addPass(new FullscreenPass({ renderer, label: 'lookVoteShape', fragment: voteShapeFragment, uniforms: this.uniforms.vote, reads, writes: shape }));
+    const filledIds = voted('lookFillIds'), filledShape = voted('lookFillShape');
+    const voteReads = { color: ids, color2: shape };
+    graph.addPass(new FullscreenPass({ renderer, label: 'lookFillIds', fragment: fillIdsFragment, uniforms: this.uniforms.vote, reads: voteReads, writes: filledIds }));
+    graph.addPass(new FullscreenPass({ renderer, label: 'lookFillShape', fragment: fillShapeFragment, uniforms: this.uniforms.vote, reads: voteReads, writes: filledShape }));
     const out = graph.importColor(() => this.target().source as never);
-    graph.addPass(new FullscreenPass({ renderer, label: 'lookShade', fragment: shadeFragment, uniforms: this.uniforms.shade, reads: { color: ids, color2: shape }, writes: out }));
+    graph.addPass(new FullscreenPass({ renderer, label: 'lookShade', fragment: shadeFragment, uniforms: this.uniforms.shade, reads: { color: filledIds, color2: filledShape }, writes: out }));
   }
 }

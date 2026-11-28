@@ -1,4 +1,4 @@
-// The look test's materials and their ramps, darkest first. Every colour is a DUEL colour (tests/model/ramps.test.ts).
+// The look test's materials and their ramps, darkest first. Every colour is a DUEL colour (tests/model/duel.test.ts).
 // At most 6 steps each, after Sato's study of KOF XIII: "6 colors + 1 color for outlines" (spec 2.8).
 export type Material = { id: number; name: string; ramp: readonly string[] };
 

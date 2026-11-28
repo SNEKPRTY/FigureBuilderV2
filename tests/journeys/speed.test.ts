@@ -25,9 +25,11 @@ describe('budgets and speed', () => {
       await ready(page);
       const c = await page.evaluate(() => (window as any).__look.counters());
       expect(c.splats).toBeLessThanOrEqual(68_000);
-      expect(c.shadowMap).toBeLessThanOrEqual(1024);
+      // Read from the WebGL calls: what the GPU was given, so the check fails if the engine makes something else.
+      expect(c.shadowMap).toBe(1024);
       expect(c.colourAttachments).toBeLessThanOrEqual(3);
       expect(c.floatTargets).toBe(0);
+      expect(c.sceneTarget[0]).toBeGreaterThan(0);
       expect(c.sceneTarget[0]).toBeLessThanOrEqual(704);
       expect(c.sceneTarget[1]).toBeLessThanOrEqual(528);
     } finally {
@@ -36,7 +38,8 @@ describe('budgets and speed', () => {
     const phone = await open(browser, served.url, 'phone');
     try {
       await ready(phone.page);
-      await phone.page.waitForTimeout(200);
+      // The phone's plate is under 400 wide, so the next frame drops to the smaller map and frees the larger.
+      await phone.page.waitForFunction(() => (window as any).__look.counters().shadowMap === 512, null, { timeout: 10_000 });
       expect((await phone.page.evaluate(() => (window as any).__look.counters())).shadowMap).toBe(512);
     } finally {
       await phone.context.close();

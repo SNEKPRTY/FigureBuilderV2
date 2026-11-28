@@ -166,7 +166,21 @@ describe('the screen', () => {
       await page.mouse.down();
       for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width / 2 + i * 15, box.y + box.height / 2);
       await page.mouse.up();
-      await page.waitForTimeout(300);
+      // The orbit eases to a stop after the drag; wait until the turn holds still for 5 frames.
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) => {
+            let last = NaN, still = 0;
+            const tick = () => {
+              const t = (window as any).__look.view().turn;
+              still = t === last ? still + 1 : 0;
+              last = t;
+              if (still >= 5) done();
+              else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          }),
+      );
       const dragged = await view(page);
       expect(Math.abs(dragged.turn)).toBeGreaterThan(10);
       expect(await page.evaluate(() => (window as any).__look.pixels().data.join(','))).not.toBe(before);

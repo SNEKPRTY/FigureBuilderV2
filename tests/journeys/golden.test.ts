@@ -99,8 +99,11 @@ describe('approved pictures', () => {
       const { context, page } = await open(browser, served.url, size);
       try {
         await ready(page);
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(300);
+        // Fonts loaded, then two shown frames, so the page has painted with them.
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        });
         await compare(page, `screen-${size}`, await page.screenshot({ fullPage: true })).catch(note);
       } finally {
         await context.close();
