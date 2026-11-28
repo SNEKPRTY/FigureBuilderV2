@@ -1,4 +1,4 @@
 - Task: look test pull request A, CI runs the browser tests (lane 3, standing permission of 2026-11-28).
-- Last commit: 2fd18dd (2026-11-28 19:48 UTC), first CI run: setup-bun failed in the image (no unzip).
-- Next step: bun from npm in the journeys job, watch CI; then the journeys-ran skip demo.
+- Last commit: 07bfaee (2026-11-28 19:52 UTC), reverts the journeys-ran skip demo (run 46183243790 failed as meant).
+- Next step: CI green on this head, then hand the head to the coordinator for the one review; delete this file before the review.
 - Open decisions: none.
