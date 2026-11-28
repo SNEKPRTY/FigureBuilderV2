@@ -85,3 +85,15 @@ Read only the fix diff, `65e96cc..fc77c0f` (the spec and `queue.md`); `5aa93f1` 
 New Nit, not blocking:
 
 - N8. Sc2 still says that with "Both", in every view, both characters are whole inside the plate, but the Face view shows heads only. Say that in the Face view the two heads, not the bodies, are whole inside the plate. Unit 8 can make this one-line change when it writes the Sc2 journey.
+
+## Recheck of the owner's change (no Claude API)
+
+**db32f67 PASS**
+
+I read only `git diff 9e3a80b db32f67`: the spec, `queue.md` and one `owner-rules.md` line. `9e3a80b` itself only updates the queue row and removes the live state file. This follows the owner's word of 2026-11-28 22:35 UTC: the unit 6 session writes the character files itself, with no Claude API call, no `@anthropic-ai/sdk` package, no Claude spend and no key. A search of the spec at `db32f67` finds no leftover `claude.ts`, stand-in client, key handling, Claude price or dependency. Spend, 2.6, 2.7, choices 4 to 6, S3, A1 to A4, 5.1, 5.3, the risk table, section 7, the unit 6 row, section 9 and the queue row now all say the same thing. A2's round cap is still 3, now enforced by the script refusing a fourth run, with a unit test. The A4 rule also covers `scripts/`, and unit 3 owns `tests/architecture.test.ts`.
+
+Nits, not blocking:
+
+- N9. Brief 5.3 says to "use the most capable current Claude model". Choice 5 now puts the authoring on the builder's model from Settings (Opus 5.5, high), not `claude-fable-5-2`. Section 9 should note this as a gap with the brief for this test, since only the owner can change Settings.
+- N10. The 5.8 risk row "the build session edits `character.json` by hand" now describes the normal authoring path. A better fallback is for the session to keep the best round and report the gap.
+- N11. A3's "calls no address outside this machine" has no check of its own. The A4 address rule covers most of it.
