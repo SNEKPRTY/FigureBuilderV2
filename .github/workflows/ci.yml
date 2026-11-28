@@ -151,8 +151,9 @@ jobs:
       - run: mkdir -p piece && touch piece/ran.txt
       - if: env.FILES == ''
         run: echo "No journeys were dealt to this piece."
+      # setup-bun unpacks a zip and the image has no unzip; bun's npm package needs none.
       - if: env.FILES != ''
-        uses: oven-sh/setup-bun@v2
+        run: npm install -g bun@1.4.4 && bun --version
       - if: env.FILES != ''
         uses: pnpm/action-setup@v4
       - if: env.FILES != ''
