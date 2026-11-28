@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "check": "tsc --noEmit -p tsconfig.json",
-    "build:body": "bun scripts/build-body.ts"
+    "build:body": "bun scripts/build-body.ts",
+    "sheet": "bun scripts/sheet.ts"
   },
   "dependencies": {
     "@pixi/3d": "0.1.0",

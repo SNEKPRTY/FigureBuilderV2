@@ -15,7 +15,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Look test 2, unit 3, character file and two bodies: the checker, the female and face targets, both bare bodies behind `?body=` | 2 | look test 2 unit 2 | waiting |
 | Look test 2, unit 4, parts from shapes (hard): shapes to splats, covered-body flags, hiding a part | 2 | look test 2 unit 3 | waiting |
 | Look test 2, unit 5, painted face: a face painting baked onto face splats | 2 | look test 2 unit 3 | waiting |
-| Look test 2, unit 6, authoring loop (hard): the unit's own Claude session writes both character files from the approved sheets, with no Claude API call and no key | 2 | the owner's sheet picks, look test 2 units 3, 4 and 5 | waiting |
+| Look test 2, unit 6, authoring loop (hard): the unit's own Claude session writes both character files from the approved sheets, with no Claude API call and no key; the session runs on Fable 5.2 (owner, 2026-11-28 22:50 UTC) | 2 | the owner's sheet picks, look test 2 units 3, 4 and 5 | waiting |
 | Look test 2, unit 7, the two faces: both face paintings from the sheets | 2 | the owner's sheet picks, look test 2 unit 5 (merges after unit 6) | waiting |
 | Look test 2, unit 8, the screen and the pictures: both characters on the screen, 13 pictures, the comparison sheet | 2 | look test 2 units 2, 4, 6 and 7 | waiting |
 | Owner accepts the look (milestone 1 gate), judged on look test 2's comparison sheet | 1 | look test 2 unit 8 and the slice end | waiting |

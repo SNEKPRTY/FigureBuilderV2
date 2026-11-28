@@ -1,0 +1,29 @@
+{
+  "character": "man",
+  "model": "fal-ai/nano-banana-2/edit",
+  "prompt": "Make a character reference sheet for a 3D game character from the two pictures. Picture 1 is the character's head from three angles: keep the face shape, the hairstyle and the hair colour. Picture 2 is the outfit on a mannequin: keep every garment, its colours and its details, worn by the character. The character is an adult man with dark brown wavy hair to the jaw, thick dark eyebrows and hazel eyes. He wears a navy quilted puffer vest, open, over a light grey button-down oxford shirt with long sleeves, charcoal slim trousers with turned-up hems, dark brown penny loafers, and a steel wristwatch on his left wrist.\n\nStyle: anime, but realistic. Realistic adult proportions, about 7.5 heads tall, slim, with long legs and realistic hands; the head is not enlarged. The face is anime: larger eyes with a dark upper lash line, a small nose and mouth, a narrow chin. Hair is drawn as a few large sharp clumps. Clean cel shading: one light tone and one shadow tone on each colour with a hard edge between them, and a thin dark line on the shadow side only. Clean flat-colour character art, not pixel art, no texture noise, no painterly brushwork.\n\nLayout, on one plain light grey background with flat even lighting, no cast shadows, no text, no labels:\n- Top row, five full-body views at the same scale with the feet on one line: front, three-quarter front, left side, right side, back. In every view the character stands in the same relaxed A-pose, arms straight and slightly away from the body, hands open.\n- Bottom row, two large head views: a head close-up from the front and a head close-up from the side.\n\nIt is the same character, the same hair and the same outfit in all seven views.",
+  "request": {
+    "prompt": "Make a character reference sheet for a 3D game character from the two pictures. Picture 1 is the character's head from three angles: keep the face shape, the hairstyle and the hair colour. Picture 2 is the outfit on a mannequin: keep every garment, its colours and its details, worn by the character. The character is an adult man with dark brown wavy hair to the jaw, thick dark eyebrows and hazel eyes. He wears a navy quilted puffer vest, open, over a light grey button-down oxford shirt with long sleeves, charcoal slim trousers with turned-up hems, dark brown penny loafers, and a steel wristwatch on his left wrist.\n\nStyle: anime, but realistic. Realistic adult proportions, about 7.5 heads tall, slim, with long legs and realistic hands; the head is not enlarged. The face is anime: larger eyes with a dark upper lash line, a small nose and mouth, a narrow chin. Hair is drawn as a few large sharp clumps. Clean cel shading: one light tone and one shadow tone on each colour with a hard edge between them, and a thin dark line on the shadow side only. Clean flat-colour character art, not pixel art, no texture noise, no painterly brushwork.\n\nLayout, on one plain light grey background with flat even lighting, no cast shadows, no text, no labels:\n- Top row, five full-body views at the same scale with the feet on one line: front, three-quarter front, left side, right side, back. In every view the character stands in the same relaxed A-pose, arms straight and slightly away from the body, hands open.\n- Bottom row, two large head views: a head close-up from the front and a head close-up from the side.\n\nIt is the same character, the same hair and the same outfit in all seven views.",
+    "aspect_ratio": "16:9",
+    "resolution": "2K",
+    "output_format": "png",
+    "seed": 1128
+  },
+  "seed": 1128,
+  "returnedSeed": null,
+  "inputs": [
+    {
+      "file": "male-head.png",
+      "sha256": "fa3e0e38521d597a665e70fa6b1a47a5ec60aeb5e493cd96921b37cff82e3e42"
+    },
+    {
+      "file": "male-outfit.png",
+      "sha256": "c9fa4ceac70818281f2992e9b4cbaf542a96d4dd1307455ad6c1a34c9640742d"
+    }
+  ],
+  "sheetSha256": "177db68e5cc0cfdb9a03be2a3b58624dee9dfe5644a977f5f0b2c977edf9837a",
+  "priceUsd": 0.08,
+  "priceSource": "https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/nano-banana-2/edit",
+  "priceRead": "2026-11-28",
+  "madeAt": "2026-11-28T22:48:27.387Z"
+}
