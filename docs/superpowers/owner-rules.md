@@ -10,3 +10,9 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-11-28 18:58 UTC: Development Claude and fal.ai keys, capped at $50 a month.
 - 2026-11-28 18:58 UTC: Standing permission for CI workflow and D1 migration merges (after audit, review and green CI).
 - 2026-11-28 21:12 UTC: Wait for the owner's acceptance of the look test before milestone 2 mockups. Each plan unit runs as its own thread, in parallel where units don't depend on each other. (Owner's words: "wait until I accept the look, I meant more like each unit is it's own thread".)
+- 2026-11-28 22:05 UTC: "We're gonna need a female version too", and the look "much more stylized" than the first look test.
+- 2026-11-28 22:08 UTC: The stylized look is "anime, but realistic"; the two pictures of a modern 3D fighting-game character (portrait, full body) are the style target only, kept in the project's files.
+- 2026-11-28 22:10 UTC: "We should do the image reference process for our custom character though": the test characters come from reference sheets, as the brief's sections 5.3 and 5.4 say.
+- 2026-11-28 22:11 UTC: For look test 2, scripts now and screens later: fal makes the sheets, the owner approves them, Claude builds body, hair and clothes from them by script.
+- 2026-11-28 22:18 UTC: The test characters are the man and the woman in the owner's four input pictures (a head turnaround and an outfit each), kept in the project's files.
+- 2026-11-28 22:19 UTC: Stylized shading is two tones and a thin middle tone. Outlines stay thin and on the shadow side only, as the brief says.

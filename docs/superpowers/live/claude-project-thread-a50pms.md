@@ -1,0 +1,4 @@
+- Current task: look test 2 spec and plan (`docs/superpowers/specs/2026-11-28-look-test-2-design.md`), written, waiting for its plan audit.
+- Last commit: `a3ae52b` (main; the spec commit follows), 2026-11-28 22:25 UTC.
+- Next step: a fresh session audits the plan; this session fixes what it finds, then the spec merges on green.
+- Open decisions: none. The owner's sheet picks come in unit 1.
