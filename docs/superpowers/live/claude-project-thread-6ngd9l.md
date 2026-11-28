@@ -1,0 +1,4 @@
+- Current task: pin bun in every CI job and fix the PR 4 review's nits N1 to N3.
+- Last commit: 1915043 (2026-11-28 21:11 UTC)
+- Next step: push, open the draft pull request, ask for the plan audit and review.
+- Open decisions: none.
