@@ -8,7 +8,7 @@ import { COMBINATION, COMBINATION_NUMBER, NAMES } from './colours';
 import { loadBody } from './load';
 import './look.css';
 
-const DEFAULT_VIEW: View = { shot: 'front', pixels: 220, turn: 0, lift: 0, light: 7, lines: true, shadow: true, tidy: true, ground: true, debug: 'colour', style: firstStyle() };
+const DEFAULT_VIEW: View = { shot: 'front', pixels: 220, turn: 0, lift: 0, light: 7, lines: true, shadow: true, tidy: true, ground: true, debug: 'colour', style: firstStyle(), zoom: firstZoom() };
 const SHOTS = [['front', 'Front'], ['angle', 'Angle'], ['above', 'Above']] as const;
 const POSE_NAMES: Record<string, string> = { stand: 'Stand', arms: 'Arms', crouch: 'Crouch' };
 const SIZES = [[110, 'Small'], [165, 'Medium'], [220, 'Big']] as const;
@@ -276,6 +276,11 @@ function firstPose(): PoseName {
 function firstStyle(): StyleName {
   const asked = new URLSearchParams(location.search).get('style');
   return isStyle(asked) ? asked : 'five';
+}
+
+/** The camera: the whole body, or the head close up with ?zoom=head, which the tests and the authoring renders use. */
+function firstZoom(): View['zoom'] {
+  return new URLSearchParams(location.search).get('zoom') === 'head' ? 'head' : 'body';
 }
 
 /** Frames a second over the last second, from the times frames were drawn. */

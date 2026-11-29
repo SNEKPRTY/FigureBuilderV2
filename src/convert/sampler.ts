@@ -5,10 +5,12 @@ import { cross, length, sub } from '../lib/maths';
 
 export type Sample = { tri: number; b: V3 }; // a triangle and barycentric weights
 
-export function sampleTriangles(tris: [V3, V3, V3][], h: number, rnd: () => number): Sample[] {
+/** `h` is one spacing for every triangle, or each triangle's own, such as the face's finer one. */
+export function sampleTriangles(tris: [V3, V3, V3][], h: number | ((tri: number) => number), rnd: () => number): Sample[] {
   const out: Sample[] = [];
-  const cell = h * h; // one sample per h² of surface
   tris.forEach(([a, b, c], tri) => {
+    const spacing = typeof h === 'number' ? h : h(tri);
+    const cell = spacing * spacing; // one sample per h² of surface
     const area = length(cross(sub(b, a), sub(c, a))) / 2;
     const want = area / cell;
     // n² sub-triangles of the triangle's own lattice; each keeps a sample with probability want / n².

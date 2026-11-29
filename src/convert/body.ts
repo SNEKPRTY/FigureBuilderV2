@@ -8,10 +8,11 @@ import { seeded } from '../lib/random';
 import { numberedMaterials, SKIN, type Character, type Known, type Proportions } from '../model/character';
 import { partId, type PartName } from '../model/ramps';
 import type { SkeletonData } from '../model/skeleton';
-import { emptySplats, type SplatSet } from '../model/splats';
-import { facePainter } from './face';
+import { emptySplats, normalOf, type SplatSet } from '../model/splats';
+import { facePainter, FINE } from './face';
 import { boneOrder, place, readObj, vertexWeights, type RigJson, type Source, type WeightsJson } from './makehuman';
 import { partSplats } from './parts';
+import type { Picture } from './png';
 import { KOF_PROPORTIONS } from './proportions/kof';
 import { sampleTriangles, type Sample } from './sampler';
 import { applyTargets, readTarget } from './targets';
@@ -146,8 +147,11 @@ export function partOfBone(sk: SkeletonData, bone: number): number {
 
 export type Body = { splats: SplatSet; skeleton: SkeletonData & { height: number; spacing: number }; samples: Sample[]; source: Source };
 
-/** What each body splat is drawn in, and the ground's material: look test 1 paints shorts on by height. */
-export type Paint = { material: (part: number, p: V3, source: Source) => number; ground: number };
+/**
+ * What each body splat is drawn in, and the ground's material: look test 1 paints shorts on by height. `fine`
+ * names the triangles sampled at a finer spacing (a painted face); with none, every triangle takes the body's.
+ */
+export type Paint = { material: (part: number, p: V3, source: Source) => number; ground: number; fine?: (tri: number) => boolean };
 
 const SHORTS: Paint = {
   material(part, p, { skeleton, height }) {
@@ -163,7 +167,9 @@ export function buildBody(source = readSource(), paint: Paint = SHORTS): Body {
   const { positions, normals, tris, triUv, weights, skeleton, height } = source;
   const h = (height / TALLEST) * SPLATS_PER_PIXEL;
   const rnd = seeded(SEED);
-  const samples = sampleTriangles(tris.map((t) => t.map((i) => positions[i]!) as [V3, V3, V3]), h, rnd);
+  const fine = paint.fine;
+  const spacing = fine ? (tri: number) => (fine(tri) ? h / FINE : h) : () => h;
+  const samples = sampleTriangles(tris.map((t) => t.map((i) => positions[i]!) as [V3, V3, V3]), fine ? spacing : h, rnd);
 
   // The ground: a disc of surfels under the feet, its own part, on the root bone.
   const groundR = height * 0.42;
@@ -185,7 +191,8 @@ export function buildBody(source = readSource(), paint: Paint = SHORTS): Body {
     const wts = fitWeights(p, blendInfluences(t.map((v) => weights[v]!), b), poses);
     s.centre.set(p, i * 3);
     s.rotation.set(quatFromZ(n), i * 4);
-    s.scale.set([0.66 * h, 0.66 * h, 0.3 * h], i * 3); // spec 5.2 step 4
+    const hs = spacing(tri);
+    s.scale.set([0.66 * hs, 0.66 * hs, 0.3 * hs], i * 3); // spec 5.2 step 4
     s.joints.set(wts.joints, i * 4);
     s.weights.set(wts.weights, i * 4);
     s.uv.set(uv, i * 2);
@@ -206,22 +213,24 @@ export function buildBody(source = readSource(), paint: Paint = SHORTS): Body {
 }
 
 /**
- * A character's body from its file: the base mesh reshaped by its proportions, all in its skin, with its
- * face painting on the head and its parts' splats after the body's (both empty until their units fill them).
+ * A character's body from its file: the base mesh reshaped by its proportions, all in its skin, with its face
+ * painting (`painting`, read from the character's folder) baked on the head, sampled finely there, and its
+ * parts' splats after the body's (empty until their unit fills them).
  */
-export function buildCharacter(ch: Character, dir = assets): Body {
+export function buildCharacter(ch: Character, dir = assets, painting?: Picture): Body {
   const source = readSource(dir, ch.proportions);
   const numbered = numberedMaterials(ch);
   const number = (id: string) => ch.materials.findIndex((m) => m.id === id) + 1;
   const skin = number(SKIN);
-  const face = facePainter(ch, number);
-  const body = buildBody(source, {
-    material: () => skin,
-    ground: numbered.at(-1)!.id,
-  });
+  const face = facePainter(ch, source, painting, number);
+  const fine = face && ((tri: number) => face.fine(source.tris[tri]!.map((v) => source.positions[v]!)));
+  const body = buildBody(source, { material: () => skin, ground: numbered.at(-1)!.id, fine });
   const s = body.splats;
-  for (let i = 0; i < s.count; i++)
-    if (s.part[i] === partId('head')) s.material[i] = face([s.uv[i * 2]!, s.uv[i * 2 + 1]!]) ?? skin;
+  // Only the finely sampled splats take paint: a coarse one is three times as wide and would blot it.
+  if (face)
+    body.samples.forEach(({ tri }, i) => {
+      if (s.part[i] === partId('head') && fine!(tri)) s.material[i] = face.at(Array.from(s.centre.subarray(i * 3, i * 3 + 3)) as V3, normalOf(s, i)) ?? skin;
+    });
   const parts = partSplats(ch, source, body.skeleton.spacing, number);
   return { ...body, splats: joinSplats(s, parts) };
 }

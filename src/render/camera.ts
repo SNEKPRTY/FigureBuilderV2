@@ -1,4 +1,6 @@
 // The three shots and their framing. The size setting moves the camera, never the pixel grid (spec 5.6).
+import type { SkeletonData } from '../model/skeleton';
+
 /** How much taller than the art pixels the body draws in the front shot, from the journey. */
 export const PERSPECTIVE_FIT = 1.02;
 
@@ -34,16 +36,33 @@ export type Framing = {
   far: number;
 };
 
+/** What the close camera looks at instead of the whole body: a point, and how tall the thing there is. */
+export type Aim = { target: [number, number, number]; size: number };
+
+/** Art pixels tall the head stands in the close camera (look test 2's spec 5.6: about 100). */
+export const HEAD_PIXELS = 100;
+
+/**
+ * The head in the rest pose, crown to the neck joint as B2 measures it, for the close camera (`?zoom=head`).
+ * It is aimed at the rest pose, so it suits the standing poses; a crouch moves the head out of it.
+ */
+export function headAim(sk: SkeletonData & { height: number }): Aim {
+  const neck = sk.bones.find((b) => b.name === 'neck01')!.head;
+  const head = sk.bones.find((b) => b.name === 'head')!.head;
+  return { target: [0, (neck[1] + sk.height) / 2, head[2]], size: sk.height - neck[1] };
+}
+
 /**
  * Places the camera so a body `height` tall stands `pixels` art pixels tall in a plate `width` x `plate`,
- * looking at its middle, turned by the shot's yaw plus `turn` and tilted by its tilt plus `lift`.
+ * looking at its middle, turned by the shot's yaw plus `turn` and tilted by its tilt plus `lift`. With an `aim`,
+ * it looks at that instead, and the aimed thing stands `pixels` tall.
  */
-export function frame(shot: Shot, height: number, pixels: number, width: number, plate: number, turn = 0, lift = 0): Framing {
+export function frame(shot: Shot, height: number, pixels: number, width: number, plate: number, turn = 0, lift = 0, aim?: Aim): Framing {
   const yawDeg = shot.yaw + turn, tiltDeg = Math.max(-60, Math.min(80, shot.tilt + lift));
   const yaw = (yawDeg * Math.PI) / 180, tilt = (tiltDeg * Math.PI) / 180;
   // Measured, not derived: the feet stand nearer the camera than its target, and a disc's edge adds about a
   // pixel, so at 1 the standing body came out 2.5% tall (AC15, tests/journeys/camera.test.ts).
-  const worldPerPixel = (height * PERSPECTIVE_FIT) / pixels;
+  const worldPerPixel = aim ? aim.size / pixels : (height * PERSPECTIVE_FIT) / pixels;
   // Seen from above, the ground's near edge falls below the feet, by the disc's radius (0.42 of the height,
   // src/convert/body.ts) times the sine of the tilt. Aiming lower by half of that lifts the picture so the ground
   // stays on the plate (design round 1, F6). It is made for the shot's own angle, so it fades out over the first
@@ -53,7 +72,7 @@ export function frame(shot: Shot, height: number, pixels: number, width: number,
   const away = Math.max(Math.abs(tiltDeg - shot.tilt), Math.abs((((turn % 360) + 540) % 360) - 180));
   const fade = Math.max(0, 1 - away / 20);
   const lower = ((GROUND_RADIUS * height * Math.sin(shotTilt) * 0.5) / Math.cos(shotTilt)) * fade;
-  const target: [number, number, number] = [0, height * 0.5 - lower, 0];
+  const target: [number, number, number] = aim ? [...aim.target] : [0, height * 0.5 - lower, 0];
   const viewHeight = plate * worldPerPixel;
   const distance = shot.mode === 'perspective' ? viewHeight / 2 / Math.tan(((shot.fov / 2) * Math.PI) / 180) : height * 3;
   const dir = [Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)];

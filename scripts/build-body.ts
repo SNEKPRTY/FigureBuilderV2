@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildBody, buildCharacter, type Body } from '../src/convert/body';
-import { characterIds, readCharacter } from '../src/convert/characters';
+import { characterIds, readCharacter, readPainting } from '../src/convert/characters';
 import { numberedMaterials } from '../src/model/character';
 import { encodeSplats } from '../src/model/splats';
 
@@ -20,6 +20,6 @@ function write(name: string, body: Body) {
 write('body', buildBody());
 for (const id of characterIds()) {
   const ch = readCharacter(id);
-  write(id, buildCharacter(ch));
+  write(id, buildCharacter(ch, undefined, readPainting(ch)));
   writeFileSync(join(out, `${id}.materials.json`), JSON.stringify(numberedMaterials(ch)));
 }
