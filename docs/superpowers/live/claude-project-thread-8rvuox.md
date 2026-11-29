@@ -1,4 +1,0 @@
-- Task: look test 2 unit 5, the painted face (face painting baked onto finely sampled face splats, ?zoom=head).
-- Last commit: 59c85eb (2026-11-29 04:04 UTC)
-- Next step: open the draft pull request, watch CI, get the one review.
-- Open decisions: none.
