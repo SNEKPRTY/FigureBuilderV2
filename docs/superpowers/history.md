@@ -41,6 +41,10 @@
   - Sheet model, chosen by test of four: `blackforestlabs/flux-3/edit-image` (`docs/reference/look-test-2/model-test/README.md`).
   - Sheets approved by the owner on decision cards: the man, sheet C of 3 (2026-11-28 22:58 UTC); the woman, sheet B of 3 (2026-11-28 22:59 UTC). Committed as `docs/reference/look-test-2/man-sheet.png` and `woman-sheet.png` with their records.
 
+## Approved screens
+
+- 2026-11-29, #6 at bd0e8d7: look test plate (front, angle, above at 110, 165, 220) and the look test screen (phone, tablet, computer), approved by the owner on the pictures page
+
 ## Standing permissions
 
 - 2026-11-28 19:07 UTC, owner: sessions may merge CI workflow changes (`.github/workflows/**`) and D1 migrations (`migrations/**`) after their plan audit, one review and green CI. Rules and hooks changes still need the owner's yes each time.
