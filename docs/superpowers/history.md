@@ -44,6 +44,7 @@
 ## Approved screens
 
 - 2026-11-29, #6 at bd0e8d7: look test plate (front, angle, above at 110, 165, 220) and the look test screen (phone, tablet, computer), approved by the owner on the pictures page
+- 2026-11-29, #6 at a6804c3: same 12 pictures as bd0e8d7 (goldens unchanged by the tilt fix), approved by the owner on the pictures page
 
 ## Standing permissions
 
