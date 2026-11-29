@@ -1,9 +1,9 @@
-// Shade (spec 5.5 steps 2 to 5), per art pixel after the vote: diffuse key light onto the material's ramp, a
-// one-step drop in shadow, then clean, outline and present. The result is a ramp texel, never a mix.
+// Shade (spec 5.5 steps 2 to 5), per art pixel after the vote: diffuse key light onto the material's ramp by the
+// style's band map (src/model/bands.ts), the cast shadow, then clean, outline and present. The result is a ramp
+// texel, never a mix.
 import { cleanGlsl } from './clean';
 import { outlineGlsl } from './outline';
-import { MAX_STEPS } from '../../model/ramps';
-import { rampGlsl } from './ramps';
+import { rampGlsl, STEP_CODE } from './ramps';
 
 export const DEBUG = { colour: 0, step: 1, outline: 2, ids: 3 } as const;
 
@@ -70,29 +70,55 @@ Cell cellAt(vec2 c) {
   return r;
 }
 
-float stepsOf(float mat) { int m = int(mat); return m == 1 ? uSteps.y : m == 2 ? uSteps.z : uSteps.w; }
+// The steps a material's ramp has, and where its named ones are, read once a pixel from the ramp table.
+struct Steps { float n; float line; float shadow; float middle; float base; };
+Steps stepsFor(float mat) {
+  Steps st;
+  st.n = stepsOf(mat);
+  st.line = max(stepAt(mat, ${STEP_CODE.line}.0), 0.0);
+  st.shadow = stepAt(mat, ${STEP_CODE.shadow}.0);
+  st.base = stepAt(mat, ${STEP_CODE.base}.0);
+  st.middle = stepAt(mat, ${STEP_CODE.middle}.0);
+  if (st.middle < 0.0) st.middle = st.base;
+  return st;
+}
 
-float shadeStep(Cell c) {
-  float steps = stepsOf(c.mat);
+// uStyle: the style's id, then where middle and base start (bands.ts). Style 0 splits the light evenly over
+// every step and drops one step in a cast shadow; a banded style picks shadow, middle or base, and a cast
+// shadow drops base and middle to shadow.
+float shadeStep(Cell c, Steps st) {
   float light = uLight.w + uKey * max(dot(c.n, uLight.xyz), 0.0);
-  float s = clamp(floor(light * steps), 0.0, steps - 1.0);
-  if (uShadow > 0.5 && c.shadow < 0.5) s = max(s - 1.0, 0.0);
+  bool inCast = uShadow > 0.5 && c.shadow < 0.5;
+  if (uStyle.x > 0.5) {
+    if (inCast || light < uStyle.y) return st.shadow;
+    return light < uStyle.z ? st.middle : st.base;
+  }
+  float s = clamp(floor(light * st.n), 0.0, st.n - 1.0);
+  if (inCast) s = max(s - 1.0, 0.0);
   return s;
+}
+
+// One step darker, for a thinned outline: the next step down, or in a banded style the next band down.
+float darker(float s, Steps st) {
+  if (uStyle.x < 0.5) return max(s - 1.0, 0.0);
+  if (s == st.base && st.middle != st.base) return st.middle;
+  if (s == st.base || s == st.middle) return st.shadow;
+  return st.line;
 }
 
 vec4 effect(vec2 uv) {
   vec2 cell = floor(uv * uArt);
   Cell c = cellAt(cell);
   if (!c.solid) return vec4(0.0);
-  float steps = stepsOf(c.mat);
-  float s = shadeStep(c);
+  Steps st = stepsFor(c.mat);
+  float s = shadeStep(c, st);
   vec2 dirs[4] = vec2[4](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0));
   float ns[4]; bool same[4]; bool nSolid[4]; float nMat[4]; float nPart[4]; float nDist[4];
   for (int i = 0; i < 4; i++) {
     Cell n = cellAt(cell + dirs[i]);
     nSolid[i] = n.solid; nMat[i] = n.mat; nPart[i] = n.part; nDist[i] = n.dist;
     same[i] = n.solid && n.mat == c.mat && n.part == c.part;
-    ns[i] = same[i] ? shadeStep(n) : -1.0;
+    ns[i] = same[i] ? shadeStep(n, st) : -1.0;
   }
   s = cleanStep(s, ns, same);
   // Which way the edge faces: the sum of the directions to empty cells among all eight neighbours, so a
@@ -101,12 +127,12 @@ vec4 effect(vec2 uv) {
   for (int i = 0; i < 4; i++) if (!nSolid[i]) outward += dirs[i];
   vec2 diag[4] = vec2[4](vec2(1.0, 1.0), vec2(-1.0, 1.0), vec2(1.0, -1.0), vec2(-1.0, -1.0));
   for (int i = 0; i < 4; i++) if (!cellAt(cell + diag[i]).solid) outward += diag[i] * 0.7071;
-  vec2 o = outlineStep(s, steps, c.mat, c.part, c.dist, outward, nSolid, nMat, nPart, nDist);
+  vec2 o = outlineStep(s, st.line, darker(s, st), c.mat, c.part, c.dist, outward, nSolid, nMat, nPart, nDist);
   s = o.x;
   if (uDebug > 2.5) return vec4(c.mat / 255.0, c.part / 255.0, 0.0, 1.0);
   if (uDebug > 1.5) return vec4(o.y, s / 255.0, c.mat / 255.0, 1.0);
   if (uDebug > 0.5) return vec4(s / 255.0, c.mat / 255.0, 0.0, 1.0);
-  return vec4(rampColour(int(c.mat) * ${MAX_STEPS} + int(s)), 1.0);
+  return vec4(rampColour(int(c.mat), int(s)), 1.0);
 }
 `,
 };

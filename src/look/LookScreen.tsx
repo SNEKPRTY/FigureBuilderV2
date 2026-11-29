@@ -1,5 +1,6 @@
 // The look test screen (spec section 6): one plate, drag or arrow keys to turn the body, and labelled switches.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { isStyle, type StyleName } from '../model/bands';
 import { POSES, SCREEN_POSES, type PoseName } from '../model/poses';
 import { watchGrid } from '../render/pixelGrid';
 import { SplatRenderer, type View } from '../render/renderer';
@@ -7,7 +8,7 @@ import { COMBINATION, COMBINATION_NUMBER, NAMES } from './colours';
 import { loadBody } from './load';
 import './look.css';
 
-const DEFAULT_VIEW: View = { shot: 'front', pixels: 220, turn: 0, lift: 0, light: 7, lines: true, shadow: true, tidy: true, ground: true, debug: 'colour' };
+const DEFAULT_VIEW: View = { shot: 'front', pixels: 220, turn: 0, lift: 0, light: 7, lines: true, shadow: true, tidy: true, ground: true, debug: 'colour', style: firstStyle() };
 const SHOTS = [['front', 'Front'], ['angle', 'Angle'], ['above', 'Above']] as const;
 const POSE_NAMES: Record<string, string> = { stand: 'Stand', arms: 'Arms', crouch: 'Crouch' };
 const SIZES = [[110, 'Small'], [165, 'Medium'], [220, 'Big']] as const;
@@ -269,6 +270,12 @@ function Tick(props: { label: string; on: boolean; onFlip: (on: boolean) => void
 function firstPose(): PoseName {
   const asked = new URLSearchParams(location.search).get('pose');
   return asked && asked in POSES ? (asked as PoseName) : 'stand';
+}
+
+/** The shading style: look test 1's "five", or another named with ?style=, such as ?style=anime (spec 5.5). */
+function firstStyle(): StyleName {
+  const asked = new URLSearchParams(location.search).get('style');
+  return isStyle(asked) ? asked : 'five';
 }
 
 /** Frames a second over the last second, from the times frames were drawn. */
