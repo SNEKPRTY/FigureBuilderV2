@@ -298,7 +298,7 @@ describe('trusted reviewers: only a listed login that belongs to the repo gives 
   });
   test('with no list, lane 2 and 3 cannot go ready or merge (C5)', () => {
     const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
-    for (const reviewers of [[], undefined]) {
+    for (const reviewers of [[], undefined, 'ann', [3], ['']]) {
       config({ prFlow: { reviewers } }); g('add', '-A'); g('commit', '-q', '-m', 'Config\n\nChecked: none (test)');
       const r = bash('gh pr ready 5', rest(g('rev-parse', 'HEAD'), [{ body: pass, login: 'ann' }]));
       expect(refused(r)).toBe(true);
@@ -357,6 +357,63 @@ describe('setup', () => {
       input: JSON.stringify({ cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'cd repo && git push -f origin feature' } }), encoding: 'utf8',
     });
     expect(launched.status).toBe(2);
+  });
+  test('an unfilled prFlow.reviewers blank is reported by --check', () => {
+    // The kit ships this blank (the website's kit-build test checks that); a project replaces it with its owner.
+    config({ prFlow: { reviewers: ['[OWNER GITHUB LOGIN]'] } });
+    const r = spawnSync('node', [script(), '--check'], { cwd: repo, encoding: 'utf8' });
+    expect([r.status, r.stdout]).toEqual([1, expect.stringContaining('[OWNER GITHUB LOGIN]')]);
+  });
+  describe('the launcher, for a session that starts one folder above the repo', () => {
+    const FORCE = { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push -f origin feature' } };
+    const launch = (cwd: string, projectDir: string | undefined, input: object = FORCE) => {
+      const env: Record<string, string | undefined> = { ...process.env, CLAUDE_PROJECT_DIR: projectDir };
+      if (projectDir === undefined) delete env.CLAUDE_PROJECT_DIR;
+      return spawnSync('node', [join(HOOKS, 'launch.mjs')], { cwd: root, input: JSON.stringify({ cwd, ...input }), encoding: 'utf8', env }).status;
+    };
+    test('after cd into the repo, or a folder in it, the repo hooks still run', () => {
+      mkdirSync(join(repo, 'src/deep'), { recursive: true });
+      expect(launch(repo, root)).toBe(2);
+      expect(launch(join(repo, 'src/deep'), root)).toBe(2);
+      expect(launch(repo, undefined)).toBe(2);
+      expect(launch(repo, root, { ...FORCE, tool_input: { command: 'git status' } })).toBe(0);
+    });
+    test('a session started in the repo is left to the repo settings, so nothing runs twice', () => {
+      expect(launch(repo, repo)).toBe(0);
+      expect(launch(join(repo, '.claude'), repo)).toBe(0);
+      expect(launch(root, repo)).toBe(0);
+    });
+    test('a hooks folder that is not a git repo (a kit template folder) is not run', () => {
+      const tpl = join(root, 'kit', 'apps');
+      mkdirSync(join(tpl, '.claude/hooks'), { recursive: true });
+      sh(join(root, 'kit'), 'git', 'init', '-q', '-b', 'main');
+      sh(join(root, 'kit'), 'git', 'remote', 'add', 'origin', 'https://github.com/o/kit.git');
+      copyFileSync(join(repo, '.claude/hooks/rules.mjs'), join(tpl, '.claude/hooks/rules.mjs'));
+      writeFileSync(join(tpl, '.claude/hooks/rules.json'), readFileSync(join(repo, '.claude/hooks/rules.json')));
+      const create = { hook_event_name: 'PreToolUse', tool_name: 'mcp__github__create_pull_request', tool_input: { owner: 'o', repo: 'kit', body: GOOD_BODY, draft: true } };
+      writeFileSync(join(tpl, 'CLAUDE.md'), CLAUDE_MD.replace('Requested by **Ann**', 'Requested by **[OWNER NAME]**'));
+      expect(launch(join(root, 'kit'), root, create)).toBe(0);
+      expect(launch(tpl, root, create)).toBe(0);
+      expect(launch(repo, root)).toBe(2);
+    });
+    test('it listens to every tool the repo settings check, and an older install is brought up to date', () => {
+      const home = mkdtempSync(join(tmpdir(), 'kit-home-'));
+      const old = { hooks: { PreToolUse: [{ matcher: 'Bash|mcp__.*', hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/kit-rules-launch.mjs"' }] }], Stop: [{ hooks: [{ type: 'command', command: 'echo mine' }, { type: 'command', command: 'node "$HOME/.claude/hooks/kit-rules-launch.mjs"' }] }] } };
+      mkdirSync(join(home, '.claude')); writeFileSync(join(home, '.claude/settings.json'), JSON.stringify(old));
+      const install = () => spawnSync('node', [script(), '--install-user'], { encoding: 'utf8', env: { ...process.env, HOME: home } }).stdout;
+      expect(install()).toContain('Installed');
+      expect(install()).toContain('already');
+      const user = JSON.parse(readFileSync(join(home, '.claude/settings.json'), 'utf8')).hooks;
+      const project = JSON.parse(readFileSync(SETTINGS, 'utf8')).hooks;
+      for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop']) {
+        const mine = user[event].filter((e: { hooks: { command: string }[] }) => JSON.stringify(e).includes('kit-rules-launch.mjs'));
+        expect(user[event].flatMap((e: { hooks: { command: string }[] }) => e.hooks).filter((h: { command: string }) => h.command.includes('kit-rules-launch.mjs'))).toHaveLength(1);
+        expect(mine).toHaveLength(1);
+        const theirs = project[event].find((e: { matcher?: string }) => e.matcher !== 'compact' && JSON.stringify(e).includes('rules.mjs'));
+        expect([event, mine[0].matcher]).toEqual([event, theirs.matcher]);
+      }
+      expect(JSON.stringify(user.Stop)).toContain('echo mine');
+    });
   });
   test('--print-setup prints a script that installs the launcher with no repo below', () => {
     const home = mkdtempSync(join(tmpdir(), 'kit-home-'));

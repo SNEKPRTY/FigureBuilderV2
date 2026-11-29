@@ -22,7 +22,7 @@ The first session in a repo runs this first, before it builds anything, and agai
 - The superpowers version, recorded under "Setup" in `docs/superpowers/history.md`, and any place its skills disagree with these rules.
 - The compaction hook: `.claude/settings.json` has the `SessionStart` entry with the matcher `compact`, and its command prints `.claude/after-compaction.md`.
 - The rule hooks, from the kit's template repo: `.claude/settings.json` runs `.claude/hooks/rules.mjs` on `SessionStart`, `PreToolUse`, `PostToolUse` and `Stop`; `node .claude/hooks/rules.mjs --check` reports no blank left; and where sessions start one folder above the repo, run `node .claude/hooks/rules.mjs --install-user` once on that computer, and on a cloud environment paste what `node .claude/hooks/rules.mjs --print-setup` prints into its setup script once. After a hook change, `bun test ./.claude/hooks/` runs each check's two cases.
-- The scheduled tasks: the pulse and the evening recap (Settings), each listed with its next run.
+- The scheduled tasks: the pulse and the recap (Settings), each with its model read back and next run (`owner-updates`).
 - The `verify` skill: `.claude/skills/verify/SKILL.md` is there, and a fresh session that follows it from a clean checkout starts this repo's app in a cloud container and gets a screenshot of its main screen.
 - In a repo with nothing to start yet, the `verify` skill is reported as missing until the first screen exists.
 
