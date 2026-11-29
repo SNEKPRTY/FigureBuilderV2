@@ -28,6 +28,7 @@ const commit = (path: string, text: string, message = 'Change\n\nChecked: none (
 const config = (changes: Record<string, object> = {}) => {
   const rules = JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8'));
   for (const key of Object.keys(rules)) if (rules[key].mode) rules[key].mode = 'enforce';
+  rules.prFlow = { ...rules.prFlow, reviewers: ['ann'] };
   for (const [key, value] of Object.entries(changes)) rules[key] = { ...rules[key], ...value };
   write('.claude/hooks/rules.json', JSON.stringify(rules));
 };
@@ -43,6 +44,9 @@ function hook(input: object, gh: Record<string, unknown> = {}, cwd = repo) {
 const bash = (command: string, gh: Record<string, unknown> = {}) => hook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }, gh);
 const refused = (r: { status: number | null }) => r.status === 2;
 const AS_ANN = 'git -c user.name=Ann -c user.email=ann@example.com';
+// The trusted reviewer the test config lists, as gh pr view and the REST API each show a comment's author.
+const BY_ANN = { author: { login: 'ann' }, authorAssociation: 'MEMBER' };
+const BY_ANN_REST = { user: { login: 'ann' }, author_association: 'MEMBER' };
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'kit-hooks-'));
@@ -148,7 +152,7 @@ describe('pull requests', () => {
     expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: false }, { 'pr list': [], 'repo view': 'false' }))).toBe(true);
     expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, { 'pr list': [] }))).toBe(false);
     const head = commit('src/a.ts', 'a');
-    const view = (comments: string[]) => ({ 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [], comments: comments.map((body) => ({ body, createdAt: '2026-01-01T00:00:00Z' })) } });
+    const view = (comments: string[]) => ({ 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [], comments: comments.map((body) => ({ body, createdAt: '2026-01-01T00:00:00Z', ...BY_ANN })) } });
     expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, view([])))).toBe(true);
     expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, view([`${head.slice(0, 7)} PASS`])))).toBe(false);
   });
@@ -160,7 +164,7 @@ describe('pull requests', () => {
 describe('ready and merge', () => {
   const view = (head: string, comments: string[], extra: object = {}) => ({
     'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, reviews: [], files: [],
-      comments: comments.map((body, n) => ({ body, createdAt: `2026-01-0${n + 1}T00:00:00Z` })), ...extra },
+      comments: comments.map((body, n) => ({ body, createdAt: `2026-01-0${n + 1}T00:00:00Z`, ...BY_ANN })), ...extra },
   });
   test('prFlow: lane 2 needs the newest verdict on the head to be a PASS', () => {
     const a = commit('src/a.ts', 'a');
@@ -190,6 +194,129 @@ describe('ready and merge', () => {
     commit('docs/superpowers/history.md', `## Approved screens\n- Home, #5 at ${head.slice(0, 7)}\n`);
     g('push', '-q', 'origin', 'main'); g('checkout', '-q', 'feature');
     expect(refused(bash('gh pr merge 5 --merge', view(head, [`${head.slice(0, 7)} PASS`], files)))).toBe(false);
+  });
+});
+
+describe('cloud sessions: GraphQL is closed, so the hooks read GitHub over REST', () => {
+  // No 'pr view', 'pr list' or 'repo view' answer: the stand-in gh fails them, as GraphQL does in a cloud session.
+  const rest = (head: string, comments: string[][], files: string[][] = [[]], extra: Record<string, unknown> = {}) => ({
+    'api repos/o/r/pulls/5': { number: 5, head: { ref: 'feature', sha: head }, body: GOOD_BODY },
+    'api --paginate --slurp repos/o/r/issues/5/comments': comments.map((page, p) => page.map((body, n) => ({ body, created_at: `2026-01-0${p + 1}T0${n}:00:00Z`, ...BY_ANN_REST }))),
+    'api --paginate --slurp repos/o/r/pulls/5/reviews': [[]],
+    'api --paginate --slurp repos/o/r/pulls/5/files': files.map((page) => page.map((filename) => ({ filename }))),
+    ...extra,
+  });
+  const mcp = (name: string, input: object, gh: Record<string, unknown>) => hook({ hook_event_name: 'PreToolUse', tool_name: `mcp__github__${name}`, tool_input: { owner: 'o', repo: 'r', ...input } }, gh);
+  test('prFlow: ready and merge read the pull request over REST, with the same rule', () => {
+    const a = commit('src/a.ts', 'a');
+    expect(refused(bash('gh pr ready 5', rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(mcp('merge_pull_request', { pullNumber: 5, merge_method: 'merge' }, rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(mcp('update_pull_request', { pullNumber: 5, draft: false }, rest(a, [[]])))).toBe(true);
+    expect(refused(bash('gh pr ready 5', rest(a, [[`${a.slice(0, 7)} PASS`, `${a.slice(0, 7)} FAIL: 1 important`]])))).toBe(true);
+    expect(refused(bash('gh pr ready 5 -R o/r', rest(a, [[`${a.slice(0, 7)} PASS`]])))).toBe(false);
+  });
+  test('prFlow: every page counts, for verdicts and for changed pictures', () => {
+    const head = commit('tests/golden/home.png', 'png');
+    expect(refused(bash('gh pr ready 5', rest(head, [['first'], [`${head.slice(0, 7)} PASS`]])))).toBe(false);
+    expect(refused(bash('gh pr merge 5 --merge', rest(head, [[`${head.slice(0, 7)} PASS`]], [['src/a.ts'], ['tests/golden/home.png']])))).toBe(true);
+  });
+  test('prFlow: with no number, the open pull request for the branch', () => {
+    const a = commit('src/a.ts', 'a');
+    const gh = rest(a, [[`${a.slice(0, 7)} PASS`]], [[]], { 'api repos/o/r/pulls?head=o:feature&state=open': [{ number: 5, head: { ref: 'feature' } }] });
+    expect(refused(bash('gh pr ready', gh))).toBe(false);
+    expect(refused(bash('gh pr ready', { ...gh, 'api repos/o/r/pulls?head=o:feature&state=open': [] }))).toBe(true);
+  });
+  test('prFlow: when neither route can read the pull request, it is still refused', () => {
+    commit('src/a.ts', 'a');
+    expect(bash('gh pr ready 5').text).toContain('Could not read the pull request');
+    expect(refused(bash('gh pr ready 5'))).toBe(true);
+  });
+  test('the slug comes from an HTTPS, SSH or local origin remote', async () => {
+    const { slugOf } = await import(join(repo, '.claude/hooks/rules.mjs'));
+    for (const url of ['https://github.com/acme/app.git', 'git@github.com:acme/app.git', 'https://github.com/acme/app', '/srv/git/acme/app.git']) {
+      g('remote', 'set-url', 'origin', url);
+      expect(slugOf(repo)).toBe('acme/app');
+    }
+    expect(slugOf(repo, 'given/one')).toBe('given/one');
+    expect(slugOf(repo, undefined, 'https://github.com/other/thing/pull/9')).toBe('other/thing');
+  });
+  test('openPrs and drafts: create counts and reads the private flag over REST', () => {
+    const open = (n: number) => ({ 'api --paginate --slurp repos/o/r/pulls?state=open&per_page=100': [Array.from({ length: n }, (_, k) => ({ number: k })), []] });
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, open(2)))).toBe(false);
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, open(3)))).toBe(true);
+    expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: true }, {}))).toBe(true);
+    const lane1 = GOOD_BODY.replace('## Lane\n2', '## Lane\n1');
+    expect(refused(mcp('create_pull_request', { body: lane1, draft: false }, { ...open(0), 'api repos/o/r --jq': 'true' }))).toBe(false);
+    expect(refused(mcp('create_pull_request', { body: lane1, draft: false }, { ...open(0), 'api repos/o/r --jq': 'false' }))).toBe(true);
+  });
+});
+
+describe('trusted reviewers: only a listed login that belongs to the repo gives a verdict', () => {
+  type Note = { body: string; login: string; as?: string };
+  const graphql = (head: string, notes: Note[]) => ({
+    'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: GOOD_BODY, files: [],
+      comments: notes.map((c, n) => ({ body: c.body, createdAt: `2026-01-0${n + 1}T00:00:00Z`, author: { login: c.login }, authorAssociation: c.as ?? 'MEMBER' })),
+      reviews: [] },
+  });
+  const rest = (head: string, notes: Note[], reviews: Note[] = []) => ({
+    'api repos/o/r/pulls/5': { number: 5, head: { ref: 'feature', sha: head }, body: GOOD_BODY },
+    'api --paginate --slurp repos/o/r/issues/5/comments': [notes.map((c, n) => ({ body: c.body, created_at: `2026-01-0${n + 1}T00:00:00Z`, user: { login: c.login }, author_association: c.as ?? 'MEMBER' }))],
+    'api --paginate --slurp repos/o/r/pulls/5/reviews': [reviews.map((c, n) => ({ body: c.body, submitted_at: `2026-02-0${n + 1}T00:00:00Z`, user: { login: c.login }, author_association: c.as ?? 'MEMBER' }))],
+    'api --paginate --slurp repos/o/r/pulls/5/files': [[]],
+  });
+  const mcp = (name: string, input: object, gh: Record<string, unknown>) => hook({ hook_event_name: 'PreToolUse', tool_name: `mcp__github__${name}`, tool_input: { owner: 'o', repo: 'r', ...input } }, gh);
+  const gates = (gh: Record<string, unknown>) => [bash('gh pr ready 5', gh), mcp('update_pull_request', { pullNumber: 5, draft: false }, gh), mcp('merge_pull_request', { pullNumber: 5, merge_method: 'merge' }, gh)].map(refused);
+  test('a PASS from a login not on the list counts for nothing, on both routes (C1)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const route of [graphql, rest]) {
+      expect(gates(route(a, [{ body: pass, login: 'mallory', as: 'NONE' }]))).toEqual([true, true, true]);
+      expect(gates(route(a, [{ body: pass, login: 'mallory', as: 'COLLABORATOR' }]))).toEqual([true, true, true]);
+    }
+    expect(gates(rest(a, [], [{ body: pass, login: 'mallory', as: 'NONE' }]))).toEqual([true, true, true]);
+  });
+  test('a PASS from a listed login that belongs to the repo counts, in any case (C2)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const as of ['MEMBER', 'OWNER', 'COLLABORATOR']) {
+      expect(gates(graphql(a, [{ body: pass, login: 'Ann', as }]))).toEqual([false, false, false]);
+      expect(gates(rest(a, [{ body: pass, login: 'ANN', as }]))).toEqual([false, false, false]);
+    }
+    expect(gates(rest(a, [], [{ body: pass, login: 'ann' }]))).toEqual([false, false, false]);
+  });
+  test('a listed login that does not belong to the repo does not count (C3)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const as of ['NONE', 'CONTRIBUTOR', 'FIRST_TIME_CONTRIBUTOR', undefined]) {
+      const c = { body: pass, login: 'ann', as: as ?? '' };
+      expect(refused(bash('gh pr ready 5', graphql(a, [c])))).toBe(true);
+      expect(refused(bash('gh pr ready 5', rest(a, [c])))).toBe(true);
+    }
+  });
+  test('an untrusted FAIL does not block, a trusted one does (C4)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`; const fail = `${a.slice(0, 7)} FAIL: 1 important`;
+    expect(refused(bash('gh pr ready 5', rest(a, [{ body: pass, login: 'ann' }, { body: fail, login: 'mallory', as: 'NONE' }])))).toBe(false);
+    expect(refused(bash('gh pr ready 5', rest(a, [{ body: pass, login: 'ann' }, { body: fail, login: 'ann' }])))).toBe(true);
+  });
+  test('with no list, lane 2 and 3 cannot go ready or merge (C5)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    for (const reviewers of [[], undefined, 'ann', [3], ['']]) {
+      config({ prFlow: { reviewers } }); g('add', '-A'); g('commit', '-q', '-m', 'Config\n\nChecked: none (test)');
+      const r = bash('gh pr ready 5', rest(g('rev-parse', 'HEAD'), [{ body: pass, login: 'ann' }]));
+      expect(refused(r)).toBe(true);
+      expect(r.text).toContain('prFlow.reviewers');
+    }
+  });
+  test('the no-number route checks the branch and escapes it (C6)', () => {
+    const a = commit('src/a.ts', 'a'); const pass = `${a.slice(0, 7)} PASS`;
+    expect(refused(bash('gh pr ready', { ...rest(a, [{ body: pass, login: 'ann' }]), 'api repos/o/r/pulls?head=o:feature&state=open': [{ number: 5, head: { ref: 'other' } }] }))).toBe(true);
+    g('checkout', '-q', '-b', 'fix#1');
+    const gh = { ...rest(a, [{ body: pass, login: 'ann' }]), 'api repos/o/r/pulls?head=o:fix%231&state=open': [{ number: 5, head: { ref: 'fix#1' } }] };
+    expect(refused(bash('gh pr ready', gh))).toBe(false);
+  });
+  test('a -R that is not owner/repo gives no slug (C7)', async () => {
+    const { slugOf } = await import(join(repo, '.claude/hooks/rules.mjs'));
+    g('remote', 'set-url', 'origin', 'https://github.com/acme/app.git');
+    expect(slugOf(repo, 'justname')).toBe(null);
+    expect(slugOf(repo, 'o/r')).toBe('o/r');
   });
 });
 
@@ -230,6 +357,63 @@ describe('setup', () => {
       input: JSON.stringify({ cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'cd repo && git push -f origin feature' } }), encoding: 'utf8',
     });
     expect(launched.status).toBe(2);
+  });
+  test('an unfilled prFlow.reviewers blank is reported by --check', () => {
+    // The kit ships this blank (the website's kit-build test checks that); a project replaces it with its owner.
+    config({ prFlow: { reviewers: ['[OWNER GITHUB LOGIN]'] } });
+    const r = spawnSync('node', [script(), '--check'], { cwd: repo, encoding: 'utf8' });
+    expect([r.status, r.stdout]).toEqual([1, expect.stringContaining('[OWNER GITHUB LOGIN]')]);
+  });
+  describe('the launcher, for a session that starts one folder above the repo', () => {
+    const FORCE = { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push -f origin feature' } };
+    const launch = (cwd: string, projectDir: string | undefined, input: object = FORCE) => {
+      const env: Record<string, string | undefined> = { ...process.env, CLAUDE_PROJECT_DIR: projectDir };
+      if (projectDir === undefined) delete env.CLAUDE_PROJECT_DIR;
+      return spawnSync('node', [join(HOOKS, 'launch.mjs')], { cwd: root, input: JSON.stringify({ cwd, ...input }), encoding: 'utf8', env }).status;
+    };
+    test('after cd into the repo, or a folder in it, the repo hooks still run', () => {
+      mkdirSync(join(repo, 'src/deep'), { recursive: true });
+      expect(launch(repo, root)).toBe(2);
+      expect(launch(join(repo, 'src/deep'), root)).toBe(2);
+      expect(launch(repo, undefined)).toBe(2);
+      expect(launch(repo, root, { ...FORCE, tool_input: { command: 'git status' } })).toBe(0);
+    });
+    test('a session started in the repo is left to the repo settings, so nothing runs twice', () => {
+      expect(launch(repo, repo)).toBe(0);
+      expect(launch(join(repo, '.claude'), repo)).toBe(0);
+      expect(launch(root, repo)).toBe(0);
+    });
+    test('a hooks folder that is not a git repo (a kit template folder) is not run', () => {
+      const tpl = join(root, 'kit', 'apps');
+      mkdirSync(join(tpl, '.claude/hooks'), { recursive: true });
+      sh(join(root, 'kit'), 'git', 'init', '-q', '-b', 'main');
+      sh(join(root, 'kit'), 'git', 'remote', 'add', 'origin', 'https://github.com/o/kit.git');
+      copyFileSync(join(repo, '.claude/hooks/rules.mjs'), join(tpl, '.claude/hooks/rules.mjs'));
+      writeFileSync(join(tpl, '.claude/hooks/rules.json'), readFileSync(join(repo, '.claude/hooks/rules.json')));
+      const create = { hook_event_name: 'PreToolUse', tool_name: 'mcp__github__create_pull_request', tool_input: { owner: 'o', repo: 'kit', body: GOOD_BODY, draft: true } };
+      writeFileSync(join(tpl, 'CLAUDE.md'), CLAUDE_MD.replace('Requested by **Ann**', 'Requested by **[OWNER NAME]**'));
+      expect(launch(join(root, 'kit'), root, create)).toBe(0);
+      expect(launch(tpl, root, create)).toBe(0);
+      expect(launch(repo, root)).toBe(2);
+    });
+    test('it listens to every tool the repo settings check, and an older install is brought up to date', () => {
+      const home = mkdtempSync(join(tmpdir(), 'kit-home-'));
+      const old = { hooks: { PreToolUse: [{ matcher: 'Bash|mcp__.*', hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/kit-rules-launch.mjs"' }] }], Stop: [{ hooks: [{ type: 'command', command: 'echo mine' }, { type: 'command', command: 'node "$HOME/.claude/hooks/kit-rules-launch.mjs"' }] }] } };
+      mkdirSync(join(home, '.claude')); writeFileSync(join(home, '.claude/settings.json'), JSON.stringify(old));
+      const install = () => spawnSync('node', [script(), '--install-user'], { encoding: 'utf8', env: { ...process.env, HOME: home } }).stdout;
+      expect(install()).toContain('Installed');
+      expect(install()).toContain('already');
+      const user = JSON.parse(readFileSync(join(home, '.claude/settings.json'), 'utf8')).hooks;
+      const project = JSON.parse(readFileSync(SETTINGS, 'utf8')).hooks;
+      for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop']) {
+        const mine = user[event].filter((e: { hooks: { command: string }[] }) => JSON.stringify(e).includes('kit-rules-launch.mjs'));
+        expect(user[event].flatMap((e: { hooks: { command: string }[] }) => e.hooks).filter((h: { command: string }) => h.command.includes('kit-rules-launch.mjs'))).toHaveLength(1);
+        expect(mine).toHaveLength(1);
+        const theirs = project[event].find((e: { matcher?: string }) => e.matcher !== 'compact' && JSON.stringify(e).includes('rules.mjs'));
+        expect([event, mine[0].matcher]).toEqual([event, theirs.matcher]);
+      }
+      expect(JSON.stringify(user.Stop)).toContain('echo mine');
+    });
   });
   test('--print-setup prints a script that installs the launcher with no repo below', () => {
     const home = mkdtempSync(join(tmpdir(), 'kit-home-'));
