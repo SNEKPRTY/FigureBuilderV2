@@ -1,6 +1,8 @@
 // The look test's materials and their ramps, darkest first. Every colour is a DUEL colour (tests/model/duel.test.ts).
 // At most 6 steps each, after Sato's study of KOF XIII: "6 colors + 1 color for outlines" (spec 2.8).
-export type Material = { id: number; name: string; ramp: readonly string[] };
+import type { StepName } from './bands';
+
+export type Material = { id: number; name: string; ramp: readonly string[]; steps?: readonly (StepName | null)[] };
 
 export const MATERIALS: readonly Material[] = [
   { id: 1, name: 'skin', ramp: ['583126', '885041', 'ad6e51', 'd58d6b', 'fbaa84'] },
@@ -9,6 +11,7 @@ export const MATERIALS: readonly Material[] = [
 ];
 
 export const MAX_STEPS = 6;
+export const GROUND = MATERIALS.find((m) => m.name === 'ground')!;
 export const materialById = (id: number) => MATERIALS.find((m) => m.id === id);
 
 /** Every ramp colour as [r, g, b], keyed by material id, for tests and the ramp table the shader reads. */

@@ -1,6 +1,6 @@
 # MakeHuman data (vendored)
 
-From [makehumancommunity/mpfb2](https://github.com/makehumancommunity/mpfb2) at commit `d9648f3`, fetched 2026-11-28.
+From [makehumancommunity/mpfb2](https://github.com/makehumancommunity/mpfb2) at commit `d9648f3`, fetched 2026-11-28 (the 62 targets after `torso_torso-muscle-pectoral-incr` on 2026-11-29, for the look test 2 characters).
 These are MPFB's bundled assets, released under CC0 1.0 Universal (`LICENSE.md` section C, `LICENSE.ASSETS.md`).
 None of MPFB's program code (GPLv3) is used. `tests/convert/assets.test.ts` checks every file against this list.
 
@@ -18,3 +18,65 @@ None of MPFB's program code (GPLv3) is used. `tests/convert/assets.test.ts` chec
 | `targets/macrodetails_universal-male-young-maxmuscle-averageweight.target.gz` | `src/mpfb/data/targets/macrodetails/universal-male-young-maxmuscle-averageweight.target.gz` | `833caafc302bd9306de494f32ee1bc51d3a2e6641183329b031ac06ef0f4277e` |
 | `targets/torso_measure-shoulder-dist-incr.target.gz` | `src/mpfb/data/targets/torso/measure-shoulder-dist-incr.target.gz` | `d9508362063fee6f697bee2d7204cb6a799d9711fb2436f93f781242a104494f` |
 | `targets/torso_torso-muscle-pectoral-incr.target.gz` | `src/mpfb/data/targets/torso/torso-muscle-pectoral-incr.target.gz` | `83831fd65509c729bc0b5b3311b5f63bf35a37728e7c22d4425a3c620f2e4069` |
+| `targets/macrodetails_caucasian-female-young.target.gz` | `src/mpfb/data/targets/macrodetails/caucasian-female-young.target.gz` | `e9d6212373ac5f1e2c596fa145e363385f4d169c3c6c88ede3bab93b681af041` |
+| `targets/macrodetails_universal-female-young-averagemuscle-averageweight.target.gz` | `src/mpfb/data/targets/macrodetails/universal-female-young-averagemuscle-averageweight.target.gz` | `30046c85a461249824548d5319d74c16392842a1ee00ca9a4485ea3eeb06e2e8` |
+| `targets/macrodetails_universal-female-young-averagemuscle-minweight.target.gz` | `src/mpfb/data/targets/macrodetails/universal-female-young-averagemuscle-minweight.target.gz` | `5c65527e5d6e83b98ffa3da5bd61372eff70f89e95585bdacd0e3f70e48062aa` |
+| `targets/macrodetails_universal-male-young-averagemuscle-averageweight.target.gz` | `src/mpfb/data/targets/macrodetails/universal-male-young-averagemuscle-averageweight.target.gz` | `e814651195c53971503d9823d6841216718a561951ef064f81d132297f4fa494` |
+| `targets/macrodetails_universal-male-young-averagemuscle-minweight.target.gz` | `src/mpfb/data/targets/macrodetails/universal-male-young-averagemuscle-minweight.target.gz` | `e4a993057e265088e082ee2aeccc860505e759b27251dc63a78314e1f8c78a16` |
+| `targets/macrodetails_height_female-young-averagemuscle-averageweight-maxheight.target.gz` | `src/mpfb/data/targets/macrodetails/height/female-young-averagemuscle-averageweight-maxheight.target.gz` | `fd692c1dc10a8b1d791436bb034e1f1cfcb18bee722e9f5df07656553dec4116` |
+| `targets/macrodetails_height_male-young-averagemuscle-averageweight-maxheight.target.gz` | `src/mpfb/data/targets/macrodetails/height/male-young-averagemuscle-averageweight-maxheight.target.gz` | `d9cfea6360e29628fdcaeb1991ba1fb11f64e4ae5067cd7d0ebc494e393d83e5` |
+| `targets/macrodetails_proportions_female-young-averagemuscle-averageweight-idealproportions.target.gz` | `src/mpfb/data/targets/macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions.target.gz` | `e23ce571fde4469264a520c5631f19b8a75f20a2bb0a56d315ca7fbeb683d19f` |
+| `targets/macrodetails_proportions_male-young-averagemuscle-averageweight-idealproportions.target.gz` | `src/mpfb/data/targets/macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions.target.gz` | `b6cccc61b5f5af2e7c668b0a18013e5f3fa8ff082bf8513dcb9578c41275baeb` |
+| `targets/breast_female-young-averagemuscle-averageweight-maxcup-averagefirmness.target.gz` | `src/mpfb/data/targets/breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness.target.gz` | `70e67e082034a80cb6a88abac95d6e11d305f769c98f2d70374dea97fa98c604` |
+| `targets/breast_female-young-averagemuscle-averageweight-mincup-averagefirmness.target.gz` | `src/mpfb/data/targets/breast/female-young-averagemuscle-averageweight-mincup-averagefirmness.target.gz` | `d891d82f4514e72f7d5691d8c83b934a195006ecd7b37954158b7b5fd9fb0804` |
+| `targets/head_head-scale-vert-incr.target.gz` | `src/mpfb/data/targets/head/head-scale-vert-incr.target.gz` | `be8b270ec67817578128396433d6e8ab9d530c9d81ea21db92cd1b9627a8110b` |
+| `targets/head_head-scale-vert-decr.target.gz` | `src/mpfb/data/targets/head/head-scale-vert-decr.target.gz` | `64e86d59a469eeeb0201026880bcd6ebb0cbd590a74b179f58efa879b3772f6c` |
+| `targets/head_head-scale-horiz-incr.target.gz` | `src/mpfb/data/targets/head/head-scale-horiz-incr.target.gz` | `671542640aec14d1740c1263deb0e274f3044edec761e6d4171329f0419be084` |
+| `targets/head_head-scale-horiz-decr.target.gz` | `src/mpfb/data/targets/head/head-scale-horiz-decr.target.gz` | `ddec139b27d1f9b7a90f6474450c56897a4e417334af083e87e988fdf94ca343` |
+| `targets/head_head-scale-depth-incr.target.gz` | `src/mpfb/data/targets/head/head-scale-depth-incr.target.gz` | `2e7eb5bf8cf73c780ff66610cb15d97a2496c5c2855612bbf6c6f8fcf36c7ddd` |
+| `targets/head_head-scale-depth-decr.target.gz` | `src/mpfb/data/targets/head/head-scale-depth-decr.target.gz` | `2bc2c4906b12000800c10e938bcab102814a33c2db0fbe021b3bba1be4c356bf` |
+| `targets/head_head-age-incr.target.gz` | `src/mpfb/data/targets/head/head-age-incr.target.gz` | `ea5b7b9404daa1f6b8ea14a11a0e8ae6a082e98d0d65f63cc2150057a168e396` |
+| `targets/head_head-age-decr.target.gz` | `src/mpfb/data/targets/head/head-age-decr.target.gz` | `9952127abdd162c8d5a3cee5d368fa0bbdc6aab21fec799e9e8be84aa2351472` |
+| `targets/eyes_l-eye-scale-incr.target.gz` | `src/mpfb/data/targets/eyes/l-eye-scale-incr.target.gz` | `2d2d2d088931ce206eb6dad91e26318f045c7e4e6b6580acc812750b0f18f4bc` |
+| `targets/eyes_l-eye-scale-decr.target.gz` | `src/mpfb/data/targets/eyes/l-eye-scale-decr.target.gz` | `ef7be84caabecc9c0e4d937b68b4438ce3719f4a197a7ec3298f67faea7c5dbc` |
+| `targets/eyes_r-eye-scale-incr.target.gz` | `src/mpfb/data/targets/eyes/r-eye-scale-incr.target.gz` | `af556b9a6f930ce74f86d64f32b2f801bb5f4bb91f49c3ed37225b7d0413c5af` |
+| `targets/eyes_r-eye-scale-decr.target.gz` | `src/mpfb/data/targets/eyes/r-eye-scale-decr.target.gz` | `2ea82bce144a084c7c86c3e2b6b23b0c3f45293f6762fec4afba53e5c3684675` |
+| `targets/eyes_l-eye-height2-incr.target.gz` | `src/mpfb/data/targets/eyes/l-eye-height2-incr.target.gz` | `2ad24113bdd67f07870cb0298d0b0732ab5185b11f890946212c4cbb19845e34` |
+| `targets/eyes_l-eye-height2-decr.target.gz` | `src/mpfb/data/targets/eyes/l-eye-height2-decr.target.gz` | `516b10048290ce14704b8ff372f1e2f2367545ccdd2057c7b4f97f166fd2ff55` |
+| `targets/eyes_r-eye-height2-incr.target.gz` | `src/mpfb/data/targets/eyes/r-eye-height2-incr.target.gz` | `22fce2f25e349ab9f2beff8e3a4b54bda757535169afcfa0b4d022548f14494e` |
+| `targets/eyes_r-eye-height2-decr.target.gz` | `src/mpfb/data/targets/eyes/r-eye-height2-decr.target.gz` | `b53bacabd4b07a5fbe90e28dcb09b4a8f8f727682bdd27dfb124db5211d3cf89` |
+| `targets/chin_chin-triangle.target.gz` | `src/mpfb/data/targets/chin/chin-triangle.target.gz` | `284db04ac8024df839240b91d9bec56db3f96be41e188baef50974670746ff02` |
+| `targets/chin_chin-width-incr.target.gz` | `src/mpfb/data/targets/chin/chin-width-incr.target.gz` | `68764b6ec7c923597beaaf643f71c41f00c93639d9bb522c169c279db2ad299e` |
+| `targets/chin_chin-width-decr.target.gz` | `src/mpfb/data/targets/chin/chin-width-decr.target.gz` | `6c3aaca074630e89951184130a4a158b6f62c9d0cf57cf8eb828c445ff40c21a` |
+| `targets/nose_nose-scale-horiz-incr.target.gz` | `src/mpfb/data/targets/nose/nose-scale-horiz-incr.target.gz` | `ba550cc15c894a4412bb368acc92bd6ad94bbb63d0135c561fe30230ef6344bd` |
+| `targets/nose_nose-scale-horiz-decr.target.gz` | `src/mpfb/data/targets/nose/nose-scale-horiz-decr.target.gz` | `95d8dc4a3589bbb6105191abc6e3cae47c3c424ce189b5f0a611dc098806060d` |
+| `targets/nose_nose-scale-vert-incr.target.gz` | `src/mpfb/data/targets/nose/nose-scale-vert-incr.target.gz` | `63d297c237e7054a1ea700b83454ef508bf5f42ba8f2eb6bc1eb747ad261f34b` |
+| `targets/nose_nose-scale-vert-decr.target.gz` | `src/mpfb/data/targets/nose/nose-scale-vert-decr.target.gz` | `3eea81bc82ddca8e20c8fc4279092eb2c8540d05e0c2aacf868af5da4ebac108` |
+| `targets/nose_nose-scale-depth-incr.target.gz` | `src/mpfb/data/targets/nose/nose-scale-depth-incr.target.gz` | `49f63b72f04f637ed38061acce579c0948d29175d949bf21e6bfed354c0a10bf` |
+| `targets/nose_nose-scale-depth-decr.target.gz` | `src/mpfb/data/targets/nose/nose-scale-depth-decr.target.gz` | `0842aa0f4265fef85b6e708cdd0b0665e9a951c08a1c768dc285206f0ae4c7ad` |
+| `targets/nose_nose-volume-incr.target.gz` | `src/mpfb/data/targets/nose/nose-volume-incr.target.gz` | `52c8b7528e3a817a21a17c6d5f9a0fb1c3a1b980d685024f90489386c037cc21` |
+| `targets/nose_nose-volume-decr.target.gz` | `src/mpfb/data/targets/nose/nose-volume-decr.target.gz` | `7ef86294767b4813388c409541475684d6dec94711dde063154b49c9520a57bd` |
+| `targets/mouth_mouth-scale-horiz-incr.target.gz` | `src/mpfb/data/targets/mouth/mouth-scale-horiz-incr.target.gz` | `3bd6ff8195f77f0bcb586f3efec0eea1ae615eecba516e4d121025e40ed0ead2` |
+| `targets/mouth_mouth-scale-horiz-decr.target.gz` | `src/mpfb/data/targets/mouth/mouth-scale-horiz-decr.target.gz` | `aed1a3c27224d12828de1ffc3fe9c2895f4389417d016016dd4f1fefccdbc6c9` |
+| `targets/neck_measure-neck-height-incr.target.gz` | `src/mpfb/data/targets/neck/measure-neck-height-incr.target.gz` | `a8a742d8752e29df405aa92c06be6288c8de28aa68e5a5a6e051fa863d4da0af` |
+| `targets/neck_measure-neck-height-decr.target.gz` | `src/mpfb/data/targets/neck/measure-neck-height-decr.target.gz` | `a52bc3df37722ffb1cb4b9ab5e57a0d760d8ff3fc8c32047c79dac291b82ae6b` |
+| `targets/neck_measure-neck-circ-incr.target.gz` | `src/mpfb/data/targets/neck/measure-neck-circ-incr.target.gz` | `17c6cd87a9de589706ea5fc3047aead3e28d1d7ffdd13788ef7546cdb7df741e` |
+| `targets/neck_measure-neck-circ-decr.target.gz` | `src/mpfb/data/targets/neck/measure-neck-circ-decr.target.gz` | `dd21174568f6b9c5914cf7978ab046cd15425f5d5feb853fa281c39c2a59c21d` |
+| `targets/torso_measure-shoulder-dist-decr.target.gz` | `src/mpfb/data/targets/torso/measure-shoulder-dist-decr.target.gz` | `6eef8cfafd4021579645565040f14113b5156d6c1d9069d39c76b732527a1709` |
+| `targets/torso_torso-scale-horiz-incr.target.gz` | `src/mpfb/data/targets/torso/torso-scale-horiz-incr.target.gz` | `58978f5cd896b6c457c147a4312c76b079e499c9b721f06e735112df3ec0235f` |
+| `targets/torso_torso-scale-horiz-decr.target.gz` | `src/mpfb/data/targets/torso/torso-scale-horiz-decr.target.gz` | `4d406859df3c8b9f5e3dbdd648ac64ae39f9fe729d629a1500db884e33634aa4` |
+| `targets/torso_measure-waist-circ-incr.target.gz` | `src/mpfb/data/targets/torso/measure-waist-circ-incr.target.gz` | `dcbca91a872f64c9015ecc3473a6769e2ccbb2ad551dce1a7692d277a88d39a1` |
+| `targets/torso_measure-waist-circ-decr.target.gz` | `src/mpfb/data/targets/torso/measure-waist-circ-decr.target.gz` | `be10c1d44a229f1faf302f7d51f45a0146e70a1912d3f9022c0ce5a3761ebb88` |
+| `targets/torso_measure-hips-circ-incr.target.gz` | `src/mpfb/data/targets/torso/measure-hips-circ-incr.target.gz` | `fe642001634d6c63080e0d75d8d835aeb406f04ee8e7ec3eaf7a6f085c8dd9db` |
+| `targets/torso_measure-hips-circ-decr.target.gz` | `src/mpfb/data/targets/torso/measure-hips-circ-decr.target.gz` | `326177958c09515f4c3612e270eb4a9e7670289a6c5de3a2c6ca6557aafd3c7b` |
+| `targets/hip_hip-scale-horiz-incr.target.gz` | `src/mpfb/data/targets/hip/hip-scale-horiz-incr.target.gz` | `12eab540daee8f1aa7fa06b9ca18224c987b057da369a2f4870228470b8d933a` |
+| `targets/hip_hip-scale-horiz-decr.target.gz` | `src/mpfb/data/targets/hip/hip-scale-horiz-decr.target.gz` | `f000ad7589bb05813dd6296192a70e647b9c4866db22ebd642a0f889d37b2c99` |
+| `targets/legs_measure-upperleg-height-decr.target.gz` | `src/mpfb/data/targets/legs/measure-upperleg-height-decr.target.gz` | `a0a5390594d3f33fc9f3688af6323e50fbe358bcb46ca5363f24b3fcdea23d07` |
+| `targets/legs_measure-lowerleg-height-incr.target.gz` | `src/mpfb/data/targets/legs/measure-lowerleg-height-incr.target.gz` | `82a085a996d2c5a7fd9e44e0333801127992edee9aae7fdac5f17e1f6522a635` |
+| `targets/legs_measure-lowerleg-height-decr.target.gz` | `src/mpfb/data/targets/legs/measure-lowerleg-height-decr.target.gz` | `f9dfdad1d34966804da611eeccad4aace5e03fec3006eef58ba40148a1a93054` |
+| `targets/legs_measure-thigh-circ-incr.target.gz` | `src/mpfb/data/targets/legs/measure-thigh-circ-incr.target.gz` | `4647cb6dae7ed984712e81c5b394cfa545ca6a27d938903ba6cca1b410450cc1` |
+| `targets/legs_measure-thigh-circ-decr.target.gz` | `src/mpfb/data/targets/legs/measure-thigh-circ-decr.target.gz` | `c2d3443faab27d443dc7396e118837ea1da587bb81875fa8cdc20dc7721d62bd` |
+| `targets/arms_measure-upperarm-length-incr.target.gz` | `src/mpfb/data/targets/arms/measure-upperarm-length-incr.target.gz` | `72890d3448778f6d25e3c9abd540582ad36598a832c28fd0b1e16073b1b3f962` |
+| `targets/arms_measure-upperarm-length-decr.target.gz` | `src/mpfb/data/targets/arms/measure-upperarm-length-decr.target.gz` | `8f9b7a3494ce54b7560c10cf2ae5b350752a56c6918e28230b9035d43b139afc` |
+| `targets/arms_measure-lowerarm-length-incr.target.gz` | `src/mpfb/data/targets/arms/measure-lowerarm-length-incr.target.gz` | `d725e5b7a35dad30a2a68fae52ea0efad72ed8ac77b186409a2cdc59d3e2368d` |
+| `targets/arms_measure-lowerarm-length-decr.target.gz` | `src/mpfb/data/targets/arms/measure-lowerarm-length-decr.target.gz` | `c2ebdaf38b9fedc6db399039d95303adc6bc7614f007416f4ace0b573ecfd4c2` |

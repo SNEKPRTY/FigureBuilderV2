@@ -1,13 +1,17 @@
-// Converts MakeHuman's base mesh into the look test's splats and skeleton (spec 5.2).
+// Converts MakeHuman's base mesh into splats and a skeleton: look test 1's body (its spec 5.2), and a character's
+// bare body reshaped by its character file (look test 2's spec 5.4).
 import { gunzipSync } from 'node:zlib';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { add, cross, normalize, quatFromZ, scale, sub, type V3 } from '../lib/maths';
 import { seeded } from '../lib/random';
+import { numberedMaterials, SKIN, type Character, type Known, type Proportions } from '../model/character';
 import { partId, type PartName } from '../model/ramps';
 import type { SkeletonData } from '../model/skeleton';
 import { emptySplats, type SplatSet } from '../model/splats';
-import { boneOrder, place, readObj, vertexWeights, type RigJson, type WeightsJson } from './makehuman';
+import { facePainter } from './face';
+import { boneOrder, place, readObj, vertexWeights, type RigJson, type Source, type WeightsJson } from './makehuman';
+import { partSplats } from './parts';
 import { KOF_PROPORTIONS } from './proportions/kof';
 import { sampleTriangles, type Sample } from './sampler';
 import { applyTargets, readTarget } from './targets';
@@ -19,32 +23,38 @@ export const TALLEST = 220;
 export const SPLATS_PER_PIXEL = 0.8;
 export const GROUND_MAX = 4000;
 export const MATERIAL = { skin: 1, shorts: 2, ground: 3 } as const;
+/** Metres a character of height 1 stands, crown to sole: the man, whose file says 1 (spec 5.2). */
+export const REFERENCE_HEIGHT = 1.8;
 
-export type Source = {
-  positions: V3[]; // reshaped, metres, Y up, feet at 0
-  normals: V3[];
-  tris: [number, number, number][];
-  triUv: [number, number][][];
-  weights: [number, number][][]; // per vertex, all of MakeHuman's influences
-  skeleton: SkeletonData;
-  height: number;
-};
+export type { Source };
+/** How a body is reshaped: shape targets, and for a character, bone scales and a height relative to the man. */
+export type Shape = Pick<Proportions, 'targets' | 'boneScale'> & { height?: number };
 
 const assets = join(import.meta.dir, '../../assets/makehuman');
 
-/** The reshaped source mesh and its skeleton, in the units the splats use. */
-export function readSource(dir = assets): Source {
+/** What a character file may use: the rig's bones, and every vendored target, each weighed from 0 to 1. */
+export function known(dir = assets): Known {
+  const rig: RigJson = JSON.parse(readFileSync(join(dir, 'rig.default.json'), 'utf8'));
+  const files = readdirSync(join(dir, 'targets')).filter((f) => f.endsWith('.target.gz')).sort();
+  return { bones: boneOrder(rig), targets: new Map(files.map((f) => [f, [0, 1] as const])) };
+}
+
+/** The reshaped source mesh and its skeleton, in the units the splats use; look test 1's shape unless told. */
+export function readSource(dir = assets, shape: Shape = { targets: [...KOF_PROPORTIONS] }): Source {
   const obj = readObj(readFileSync(join(dir, 'base.obj'), 'utf8'));
   const rig: RigJson = JSON.parse(readFileSync(join(dir, 'rig.default.json'), 'utf8'));
   const w: WeightsJson = JSON.parse(readFileSync(join(dir, 'weights.default.json'), 'utf8'));
-  const targets = KOF_PROPORTIONS.map(({ file, weight }) => ({
+  const targets = shape.targets.map(({ file, weight }) => ({
     target: readTarget(gunzipSync(readFileSync(join(dir, 'targets', file))).toString('utf8')),
     weight,
   }));
   const shaped = applyTargets(obj.positions, targets);
   // Bones are placed from the moved joint cubes, so the skeleton follows the reshape.
   const order = boneOrder(rig);
-  const ends = order.map((name) => ({ head: place(rig[name]!.head, shaped, obj.groups), tail: place(rig[name]!.tail, shaped, obj.groups) }));
+  // Copies: a bone end placed on one vertex would otherwise be that vertex, and move twice in a bone scale.
+  const ends = order.map((name) => ({ head: [...place(rig[name]!.head, shaped, obj.groups)] as V3, tail: [...place(rig[name]!.tail, shaped, obj.groups)] as V3 }));
+  const weights = vertexWeights(w, order, shaped.length);
+  if (shape.boneScale) scaleBones(shaped, ends, order, rig, weights, shape.boneScale);
 
   const bodyVerts = obj.groups.get('body')!;
   let minY = Infinity, maxY = -Infinity;
@@ -52,8 +62,9 @@ export function readSource(dir = assets): Source {
     minY = Math.min(minY, shaped[i]![1]);
     maxY = Math.max(maxY, shaped[i]![1]);
   }
-  // Decimetres to metres, feet on the ground.
-  const toWorld = (p: V3): V3 => [p[0] * 0.1, (p[1] - minY) * 0.1, p[2] * 0.1];
+  // Decimetres to metres, feet on the ground; a character is then scaled to its height.
+  const k = shape.height === undefined ? 0.1 : (shape.height * REFERENCE_HEIGHT) / (maxY - minY);
+  const toWorld = (p: V3): V3 => [p[0] * k, (p[1] - minY) * k, p[2] * k];
   const positions = shaped.map(toWorld);
 
   const tris: [number, number, number][] = [], triUv: [number, number][][] = [];
@@ -72,7 +83,7 @@ export function readSource(dir = assets): Source {
     normals: normals.map(normalize),
     tris,
     triUv,
-    weights: vertexWeights(w, order, positions.length),
+    weights,
     skeleton: {
       bones: order.map((name, i) => ({
         name,
@@ -81,8 +92,38 @@ export function readSource(dir = assets): Source {
         tail: toWorld(ends[i]!.tail),
       })),
     },
-    height: (maxY - minY) * 0.1,
+    height: (maxY - minY) * k,
   };
+}
+
+/**
+ * Scales bones in the rest pose (spec 5.4), parents first: each vertex moves about the bone's head by the share
+ * of its weight on that bone and the bones below it, so a scaled hand stays joined to the wrist.
+ */
+function scaleBones(shaped: V3[], ends: { head: V3; tail: V3 }[], order: string[], rig: RigJson, weights: [number, number][][], scales: Record<string, V3>) {
+  const parent = order.map((name) => order.indexOf(rig[name]!.parent));
+  for (const [b, name] of order.entries()) {
+    const s = scales[name];
+    if (!s) continue;
+    const below = new Set([b]);
+    for (let i = b + 1; i < order.length; i++) if (below.has(parent[i]!)) below.add(i);
+    const pivot: V3 = [...ends[b]!.head];
+    const move = (p: V3, f: number) => {
+      for (let a = 0; a < 3; a++) p[a] = p[a]! + f * (p[a]! - pivot[a]!) * (s[a]! - 1);
+    };
+    shaped.forEach((p, v) => {
+      let on = 0, all = 0;
+      for (const [bone, wt] of weights[v]!) {
+        all += wt;
+        if (below.has(bone)) on += wt;
+      }
+      if (on) move(p, on / all);
+    });
+    for (const i of below) {
+      move(ends[i]!.head, 1);
+      move(ends[i]!.tail, 1);
+    }
+  }
 }
 
 const partRules: [RegExp, PartName][] = [
@@ -105,7 +146,20 @@ export function partOfBone(sk: SkeletonData, bone: number): number {
 
 export type Body = { splats: SplatSet; skeleton: SkeletonData & { height: number; spacing: number }; samples: Sample[]; source: Source };
 
-export function buildBody(source = readSource()): Body {
+/** What each body splat is drawn in, and the ground's material: look test 1 paints shorts on by height. */
+export type Paint = { material: (part: number, p: V3, source: Source) => number; ground: number };
+
+const SHORTS: Paint = {
+  material(part, p, { skeleton, height }) {
+    const top = skeleton.bones.find((b) => b.name === 'spine05')!.head[1] + height * 0.01;
+    const bottom = skeleton.bones.find((b) => b.name === 'upperleg01.L')!.head[1] - height * 0.13;
+    const onTrunk = part === partId('torso') || part === partId('leg.L') || part === partId('leg.R');
+    return onTrunk && p[1] < top && p[1] > bottom ? MATERIAL.shorts : MATERIAL.skin; // not the hands
+  },
+  ground: MATERIAL.ground,
+};
+
+export function buildBody(source = readSource(), paint: Paint = SHORTS): Body {
   const { positions, normals, tris, triUv, weights, skeleton, height } = source;
   const h = (height / TALLEST) * SPLATS_PER_PIXEL;
   const rnd = seeded(SEED);
@@ -120,8 +174,6 @@ export function buildBody(source = readSource()): Body {
       if (x * x + z * z <= groundR * groundR) ground.push([x + (rnd() - 0.5) * gh * 0.3, -0.001, z + (rnd() - 0.5) * gh * 0.3]);
 
   const s = emptySplats(samples.length + ground.length);
-  const shortsTop = skeleton.bones.find((b) => b.name === 'spine05')!.head[1] + height * 0.01;
-  const shortsBottom = skeleton.bones.find((b) => b.name === 'upperleg01.L')!.head[1] - height * 0.13;
   const root = skeleton.bones.findIndex((b) => b.name === 'root');
   const poses = trainingPoses(skeleton);
 
@@ -138,8 +190,7 @@ export function buildBody(source = readSource()): Body {
     s.weights.set(wts.weights, i * 4);
     s.uv.set(uv, i * 2);
     s.part[i] = partOfBone(skeleton, wts.joints[0]!);
-    const onTrunk = s.part[i] === partId('torso') || s.part[i] === partId('leg.L') || s.part[i] === partId('leg.R');
-    s.material[i] = onTrunk && p[1] < shortsTop && p[1] > shortsBottom ? MATERIAL.shorts : MATERIAL.skin; // not the hands
+    s.material[i] = paint.material(s.part[i]!, p, source);
   });
   ground.forEach((p, k) => {
     const i = samples.length + k;
@@ -148,8 +199,46 @@ export function buildBody(source = readSource()): Body {
     s.scale.set([0.55 * gh, 0.55 * gh, 0.2 * gh], i * 3);
     s.joints.set([root, 0, 0, 0], i * 4);
     s.weights.set([255, 0, 0, 0], i * 4);
-    s.material[i] = MATERIAL.ground;
+    s.material[i] = paint.ground;
     s.part[i] = partId('ground');
   });
   return { splats: s, skeleton: { ...skeleton, height, spacing: h }, samples, source };
+}
+
+/**
+ * A character's body from its file: the base mesh reshaped by its proportions, all in its skin, with its
+ * face painting on the head and its parts' splats after the body's (both empty until their units fill them).
+ */
+export function buildCharacter(ch: Character, dir = assets): Body {
+  const source = readSource(dir, ch.proportions);
+  const numbered = numberedMaterials(ch);
+  const number = (id: string) => ch.materials.findIndex((m) => m.id === id) + 1;
+  const skin = number(SKIN);
+  const face = facePainter(ch, number);
+  const body = buildBody(source, {
+    material: () => skin,
+    ground: numbered.at(-1)!.id,
+  });
+  const s = body.splats;
+  for (let i = 0; i < s.count; i++)
+    if (s.part[i] === partId('head')) s.material[i] = face([s.uv[i * 2]!, s.uv[i * 2 + 1]!]) ?? skin;
+  const parts = partSplats(ch, source, body.skeleton.spacing, number);
+  return { ...body, splats: joinSplats(s, parts) };
+}
+
+/** Two splat sets as one, the first's splats first. */
+function joinSplats(a: SplatSet, b: SplatSet): SplatSet {
+  if (!b.count) return a;
+  const s = emptySplats(a.count + b.count);
+  for (const key of ['centre', 'rotation', 'scale', 'joints', 'weights', 'uv', 'material', 'part'] as const) {
+    (s[key] as Float32Array | Uint8Array).set(a[key] as never);
+    (s[key] as Float32Array | Uint8Array).set(b[key] as never, a[key].length);
+  }
+  return s;
+}
+
+/** Heads tall, crown to sole over crown to the neck joint (where neck01 starts), on the reshaped mesh (B2). */
+export function headsTall(source: Source): number {
+  const neck = source.skeleton.bones.find((b) => b.name === 'neck01')!.head[1];
+  return source.height / (source.height - neck);
 }

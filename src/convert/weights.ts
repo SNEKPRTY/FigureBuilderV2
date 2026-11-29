@@ -3,8 +3,11 @@
 // pose, so the 4 are chosen and weighted to best match full skinning over a fixed set of training poses.
 import { add, quatFromAxisAngle, scale, transformPoint, type V3 } from '../lib/maths';
 import { seeded } from '../lib/random';
-import { POSES } from '../model/poses';
+import { POSES, type PoseName } from '../model/poses';
 import { skinMatrices, type Pose, type SkeletonData } from '../model/skeleton';
+
+// A fixed list, so a pose added for another use (the A-pose for the sheet renders) leaves every built file as it was.
+const TRAINED: PoseName[] = ['stand', 'arms', 'crouch', 'guard'];
 
 /** The screen's own poses, plus seeded ones with every bone turned up to 50 degrees about a random axis. */
 export function trainingPoses(sk: SkeletonData, count = 8, seed = 99): Float64Array[][] {
@@ -16,7 +19,7 @@ export function trainingPoses(sk: SkeletonData, count = 8, seed = 99): Float64Ar
       pose[b.name] = quatFromAxisAngle(axis, ((rnd() - 0.5) * 100 * Math.PI) / 180);
     }
     return skinMatrices(sk, pose);
-  }).concat(Object.values(POSES).map((p) => skinMatrices(sk, p)));
+  }).concat(TRAINED.map((p) => skinMatrices(sk, POSES[p])));
 }
 
 /** Solves the small least-squares problem with weights summing to 1, then drops negatives and solves again. */

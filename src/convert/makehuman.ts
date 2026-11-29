@@ -1,5 +1,17 @@
 // Reads MakeHuman's CC0 data files (vendored in assets/makehuman/): the base mesh, its default rig and weights.
 import type { V3 } from '../lib/maths';
+import type { SkeletonData } from '../model/skeleton';
+
+/** The reshaped source mesh and its skeleton, the converter's input for one body. */
+export type Source = {
+  positions: V3[]; // reshaped, metres, Y up, feet at 0
+  normals: V3[];
+  tris: [number, number, number][];
+  triUv: [number, number][][];
+  weights: [number, number][][]; // per vertex, all of MakeHuman's influences
+  skeleton: SkeletonData;
+  height: number;
+};
 
 export type Obj = {
   positions: V3[]; // every vertex, in the file's units (decimetres, Y up)

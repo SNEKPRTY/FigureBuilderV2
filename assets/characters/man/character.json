@@ -1,0 +1,19 @@
+{
+  "id": "man",
+  "name": "Man",
+  "proportions": {
+    "targets": [
+      { "file": "macrodetails_caucasian-male-young.target.gz", "weight": 1 },
+      { "file": "macrodetails_universal-male-young-averagemuscle-averageweight.target.gz", "weight": 1 },
+      { "file": "macrodetails_universal-male-young-averagemuscle-minweight.target.gz", "weight": 0.3 },
+      { "file": "macrodetails_height_male-young-averagemuscle-averageweight-maxheight.target.gz", "weight": 0.4 },
+      { "file": "macrodetails_proportions_male-young-averagemuscle-averageweight-idealproportions.target.gz", "weight": 1 },
+      { "file": "legs_measure-upperleg-height-incr.target.gz", "weight": 0.25 }
+    ],
+    "height": 1
+  },
+  "materials": [
+    { "id": "skin", "name": "Skin", "ramp": ["583126", "885041", "ad6e51", "d58d6b", "fbaa84"] }
+  ],
+  "parts": []
+}

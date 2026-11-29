@@ -5,12 +5,12 @@ import { autoDetectRenderer, Container, RenderTexture, Sprite, TexturePool, type
 import type { Q, V3 } from '../lib/maths';
 import type { StyleName } from '../model/bands';
 import type { Pose, SkeletonData } from '../model/skeleton';
-import { partId } from '../model/ramps';
+import { partId, type Material } from '../model/ramps';
 import type { SplatSet } from '../model/splats';
 import { frame, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
 import { splatGeometry } from './geometry';
 import { GlCounters } from './glCounters';
-import { LookPass, lookUniforms, styleUniform } from './lookPass';
+import { LookPass, lookUniforms, styleUniform, type LookUniforms } from './lookPass';
 import { LookCamera } from './klippCamera';
 import { DEBUG } from './passes/shade';
 import { splatMaterial } from './splatMaterial';
@@ -39,7 +39,7 @@ export class SplatRenderer {
   private readonly screen = new Container();
   private sprite!: Sprite;
   private readonly sceneStage = new Container();
-  private readonly uniforms = lookUniforms();
+  private readonly uniforms: LookUniforms;
   private readonly skeleton: Skeleton;
   private readonly light: DirectionalLight;
   private readonly material = splatMaterial();
@@ -55,7 +55,9 @@ export class SplatRenderer {
     private readonly gl: GlCounters,
     private readonly splats: SplatSet,
     private readonly bones: SkeletonData & { height: number },
+    materials: readonly Material[],
   ) {
+    this.uniforms = lookUniforms(materials);
     this.fitScene();
     this.out = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1, scaleMode: 'nearest' });
     this.scratch = RenderTexture.create({ width: this.width, height: ART_HEIGHT, resolution: 1 });
@@ -81,10 +83,11 @@ export class SplatRenderer {
 
   /**
    * Starts the WebGL2 context (and the engine's code it loads) while the body is still downloading, then builds
-   * the renderer when both are ready, so the first picture waits for the slower of the two, not their sum.
+   * the renderer when both are ready, so the first picture waits for the slower of the two, not their sum. The
+   * body's materials fill the ramp table: look test 1's, or a loaded character's own.
    */
-  static async create(body: Promise<{ splats: SplatSet; skeleton: SkeletonData & { height: number } }>) {
-    const [renderer, { splats, skeleton }] = await Promise.all([
+  static async create(body: Promise<{ splats: SplatSet; skeleton: SkeletonData & { height: number }; materials: readonly Material[] }>) {
+    const [renderer, { splats, skeleton, materials }] = await Promise.all([
       autoDetectRenderer({
         preference: 'webgl',
         width: 240,
@@ -97,7 +100,7 @@ export class SplatRenderer {
       body,
     ]);
     if (!('gl' in renderer) || !(renderer.gl instanceof WebGL2RenderingContext)) throw new Error('no-webgl2');
-    return new SplatRenderer(renderer as Renderer, new GlCounters(renderer.gl), splats, skeleton);
+    return new SplatRenderer(renderer as Renderer, new GlCounters(renderer.gl), splats, skeleton, materials);
   }
 
   get canvas() {
