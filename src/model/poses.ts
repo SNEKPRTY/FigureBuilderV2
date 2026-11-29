@@ -22,6 +22,9 @@ export const POSES = {
     'foot.L': turn(X, -40), 'foot.R': turn(X, -40),
     'upperarm01.L': turn(Z, -20), 'upperarm01.R': turn(Z, 20),
   },
+  // For the sheet renders only (?pose=apose), never on the screen: MakeHuman's own rest pose is the A-pose a sheet
+  // draws (brief 5.4), arms about 45 degrees down and straight, so the pose turns no bone.
+  apose: {},
   // For tests only (?pose=guard): the right arm raised toward the upper left and forward, so it shades the chest; the left forearm across the torso, a hand's width in front of it.
   guard: {
     'upperarm01.R': quatMul(turn(X, 45), turn(Z, -140)),

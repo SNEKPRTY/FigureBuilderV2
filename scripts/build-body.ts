@@ -1,13 +1,25 @@
-// bun run build:body — writes the look test's splat file and skeleton from the vendored MakeHuman files.
+// bun run build:body — writes look test 1's splat file and skeleton, and each character's, from the vendored
+// MakeHuman files and the committed character files (look test 2's spec 5.3 step 5).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildBody } from '../src/convert/body';
+import { buildBody, buildCharacter, type Body } from '../src/convert/body';
+import { characterIds, readCharacter } from '../src/convert/characters';
+import { numberedMaterials } from '../src/model/character';
 import { encodeSplats } from '../src/model/splats';
 
 const out = join(import.meta.dir, '../public/look');
 mkdirSync(out, { recursive: true });
-const body = buildBody();
-const bytes = encodeSplats(body.splats);
-writeFileSync(join(out, 'body.splats'), bytes);
-writeFileSync(join(out, 'body.skeleton.json'), JSON.stringify(body.skeleton));
-console.log(`body.splats: ${body.splats.count} splats, ${bytes.length} bytes; ${body.skeleton.bones.length} bones`);
+
+function write(name: string, body: Body) {
+  const bytes = encodeSplats(body.splats);
+  writeFileSync(join(out, `${name}.splats`), bytes);
+  writeFileSync(join(out, `${name}.skeleton.json`), JSON.stringify(body.skeleton));
+  console.log(`${name}.splats: ${body.splats.count} splats, ${bytes.length} bytes; ${body.skeleton.bones.length} bones`);
+}
+
+write('body', buildBody());
+for (const id of characterIds()) {
+  const ch = readCharacter(id);
+  write(id, buildCharacter(ch));
+  writeFileSync(join(out, `${id}.materials.json`), JSON.stringify(numberedMaterials(ch)));
+}

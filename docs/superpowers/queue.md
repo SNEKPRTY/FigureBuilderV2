@@ -11,7 +11,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Look test 2, the stylized pair, spec and plan (staged path): a man and a woman of our own, from owner-approved reference sheets, with hair, clothes and painted faces (`docs/superpowers/specs/2026-11-28-look-test-2-design.md`) | 1 | nothing | merged (#10; plan audit passed at fc77c0f) |
 | Look test 2, unit 1, sheets: test fal models, three candidate sheets for each character, the owner picks (spec section 8) | 2 | the look test 2 spec's audit | done (PR 11, dec1b11) |
 | The owner picks a sheet for the man and for the woman | 1 | look test 2 unit 1 | waiting |
-| Look test 2, unit 2, band map and ramp table: shading by style, behind `?style=`; ramps as a table any character can fill | 2 | the look test build (#6) | waiting |
+| Look test 2, unit 2, band map and ramp table: shading by style, behind `?style=`; ramps as a table any character can fill | 2 | the look test build (#6) | done (#21 at 95c99b1) |
 | Look test 2, unit 3, character file and two bodies: the checker, the female and face targets, both bare bodies behind `?body=` | 2 | look test 2 unit 2 | waiting |
 | Look test 2, unit 4, parts from shapes (hard): shapes to splats, covered-body flags, hiding a part | 2 | look test 2 unit 3 | waiting |
 | Look test 2, unit 5, painted face: a face painting baked onto face splats | 2 | look test 2 unit 3 | waiting |

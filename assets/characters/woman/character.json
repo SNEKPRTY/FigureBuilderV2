@@ -1,0 +1,21 @@
+{
+  "id": "woman",
+  "name": "Woman",
+  "proportions": {
+    "targets": [
+      { "file": "macrodetails_caucasian-female-young.target.gz", "weight": 1 },
+      { "file": "macrodetails_universal-female-young-averagemuscle-averageweight.target.gz", "weight": 1 },
+      { "file": "macrodetails_universal-female-young-averagemuscle-minweight.target.gz", "weight": 0.4 },
+      { "file": "macrodetails_height_female-young-averagemuscle-averageweight-maxheight.target.gz", "weight": 0.4 },
+      { "file": "macrodetails_proportions_female-young-averagemuscle-averageweight-idealproportions.target.gz", "weight": 1 },
+      { "file": "breast_female-young-averagemuscle-averageweight-maxcup-averagefirmness.target.gz", "weight": 0.2 },
+      { "file": "legs_measure-upperleg-height-incr.target.gz", "weight": 1 },
+      { "file": "legs_measure-lowerleg-height-incr.target.gz", "weight": 1 }
+    ],
+    "height": 0.93
+  },
+  "materials": [
+    { "id": "skin", "name": "Skin", "ramp": ["53393a", "945d4f", "bf7e63", "d79374", "f4a380"] }
+  ],
+  "parts": []
+}
