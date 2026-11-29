@@ -191,6 +191,10 @@ describe('the screen', () => {
       const box = (await readout.boundingBox())!;
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height).toBeLessThanOrEqual(sizes.phone.height);
+      // Recheck R1: the readout covers no part of the picture.
+      const canvas = (await page.locator('.plate canvas').boundingBox())!;
+      const crosses = box.x < canvas.x + canvas.width && canvas.x < box.x + box.width && box.y < canvas.y + canvas.height && canvas.y < box.y + box.height;
+      expect(crosses, 'the readout crosses the picture').toBe(false);
     } finally {
       await context.close();
     }

@@ -163,6 +163,7 @@ export function LookScreen() {
     <main className="look" style={colours}>
       <h1>Look test</h1>
       <div className="stage">
+        <div className="plate-wrap">
         <div
           className="plate"
           ref={box}
@@ -186,11 +187,12 @@ export function LookScreen() {
               </button>
             </div>
           )}
+        </div>
           {showSpeed && state.is === 'ready' && (
             <p className="speed">
               <span>{speed.fps ? `Smoothness: ${speed.fps} pictures a second` : 'Turn the body to measure smoothness'}</span>
               <span>Opened in {(speed.load / 1000).toFixed(1)} seconds</span>
-              <span>Reacts in {(speed.response / 1000).toFixed(2)} seconds</span>
+              <span>Reacts in {speed.response < 10 ? 'less than 0.01' : (speed.response / 1000).toFixed(2)} seconds</span>
             </p>
           )}
         </div>
