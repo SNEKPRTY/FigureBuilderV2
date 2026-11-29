@@ -3,13 +3,14 @@
 import { DirectionalLight, Mesh3D, Skeleton, View3D } from '@pixi/3d';
 import { autoDetectRenderer, Container, RenderTexture, Sprite, TexturePool, type Renderer } from 'pixi.js';
 import type { Q, V3 } from '../lib/maths';
+import type { StyleName } from '../model/bands';
 import type { Pose, SkeletonData } from '../model/skeleton';
 import { partId } from '../model/ramps';
 import type { SplatSet } from '../model/splats';
 import { frame, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
 import { splatGeometry } from './geometry';
 import { GlCounters } from './glCounters';
-import { LookPass, lookUniforms } from './lookPass';
+import { LookPass, lookUniforms, styleUniform } from './lookPass';
 import { LookCamera } from './klippCamera';
 import { DEBUG } from './passes/shade';
 import { splatMaterial } from './splatMaterial';
@@ -25,6 +26,7 @@ export type View = {
   tidy: boolean;
   ground: boolean;
   debug: keyof typeof DEBUG;
+  style: StyleName; // how light picks a ramp step (src/model/bands.ts)
 };
 
 export const ART_HEIGHT = 264;
@@ -176,6 +178,7 @@ export class SplatRenderer {
     s.uLines = v.lines ? 1 : 0;
     s.uTidy = v.tidy ? 1 : 0;
     s.uDebug = DEBUG[v.debug];
+    s.uStyle = styleUniform(v.style);
     this.uniforms.vote.update();
     this.uniforms.shade.update();
     this.material.data.renderSize = [this.width * SAMPLES, ART_HEIGHT * SAMPLES];
