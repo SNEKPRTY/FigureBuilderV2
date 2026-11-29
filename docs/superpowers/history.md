@@ -2,7 +2,7 @@
 
 ## Setup
 
-- Kit: mcthaydt/claude-md-kit `apps/` at tag `v2` (commit `860c55f`), written 2026-11-28 19:07 UTC.
+- Kit: mcthaydt/claude-md-kit `apps/` at tag `v2` (commit `860c55f`), written 2026-11-28 19:07 UTC. Moved to tag `v5` (commit `f2df7c2`) on 2026-11-29: the v3 scheduled-task model rule, the v4 hooks (REST fallback, trusted reviewers, the launcher runs a repo's hooks after a cd into it) and v5's hook test that passes with the reviewer login filled in.
 - Superpowers: the plugin's skills are loaded in sessions; the version is not readable from this container (recorded as unknown). Where its skills disagree with CLAUDE.md, CLAUDE.md wins.
 - Carried forward: nothing. The repo was new; SNEKPRTY/FigureBuilderV1 (retired spike, CPU rasteriser) has no `this-repo` skill or carry-forward file.
 

@@ -261,7 +261,8 @@ function gateChecks(ctx, pr, repo, merging, refuse) {
   const head = p.headRefOid; const short = head.slice(0, 7);
   git(cwd, 'fetch', '-q', 'origin', head, main);
   const mainRef = git(cwd, 'rev-parse', '--verify', '-q', `origin/${main}`) ? `origin/${main}` : main;
-  const reviewers = (cfg.prFlow?.reviewers ?? []).map((r) => r.toLowerCase());
+  const listed = cfg.prFlow?.reviewers;
+  const reviewers = (Array.isArray(listed) ? listed : []).filter((r) => typeof r === 'string' && r).map((r) => r.toLowerCase());
   if (laneOf(p.body) >= 2 && !reviewers.length) refuse('prFlow', 'rules.json names no trusted reviewer (prFlow.reviewers), so no verdict can count.');
   else if (laneOf(p.body) >= 2) {
     const verdicts = [...(p.comments ?? []), ...(p.reviews ?? [])].filter((c) => trusted(c, reviewers))
