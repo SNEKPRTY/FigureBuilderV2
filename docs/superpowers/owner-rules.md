@@ -22,3 +22,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-11-28 23:03 UTC: "yes" to fixing the rule hook to fall back to GitHub's REST API, so pull requests from cloud sessions are not stuck (a lane 3 rules change, PR 13).
 - 2026-11-28 23:24 UTC: "Yes, make the change" (decision card): only the owner's account's review verdicts count in the rule hooks (lane 3 rules change, trusted-reviewer verdicts).
 - 2026-11-29 00:16 UTC: "Yes, release v4" (decision card): kit v4 with the REST fallback, trusted-reviewer verdicts and the launcher fix (lane 3 rules change, McThayDT-Website #109, claude-md-kit #4); 2026-11-29 00:35 UTC the owner ran the v5 release (claude-md-kit #5, tag v5), the fix for v4's shipped hook test.
+- 2026-11-29 03:22 UTC: "we need to include links on those PRs": every pull request body links to see its change: the preview address, plus each address switch it adds (such as `?style=anime`, `?body=woman`).
