@@ -2,7 +2,7 @@
 // step, darkest first. A texture rather than uniforms, so two characters' materials and the ground fit with room
 // to spare. Each texel's alpha names its step (line, shadow, middle, base, shine), so the banded style finds its
 // steps in the table itself, and a ramp can name its steps its own way. Alpha 0 means the ramp has no such step.
-import { stepNames, type StepName } from '../../model/bands';
+import { roles, stepNames, type StepName } from '../../model/bands';
 import { MAX_STEPS, rgb, type Material } from '../../model/ramps';
 
 export const RAMP_ROWS = 64;
@@ -27,6 +27,8 @@ export function rampTable(materials: readonly TableMaterial[]): RampTable {
     if (m.ramp.length > RAMP_WIDTH) throw new Error(`${m.name} has ${m.ramp.length} steps; a ramp has at most ${RAMP_WIDTH}.`);
     const names = m.steps ?? stepNames(m.ramp.length);
     if (names.length !== m.ramp.length) throw new Error(`${m.name} names ${names.length} steps for a ramp of ${m.ramp.length}.`);
+    // The shader reads the line, shadow and base steps of every ramp, so a ramp without one is refused here.
+    roles(names);
     m.ramp.forEach((hex, i) => data.set([...rgb(hex), roleCode(names[i]!)], (m.id * RAMP_WIDTH + i) * 4));
   }
   return { width: RAMP_WIDTH, height: RAMP_ROWS, data };

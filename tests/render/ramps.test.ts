@@ -30,6 +30,12 @@ describe('the ramp table', () => {
     expect(texel(t.data, 7, 3)[3]).toBe(roleCode('middle'));
   });
 
+  test('a ramp that names its own steps needs a line, a shadow and a base', () => {
+    const ramp = ['111111', '222222', '333333'];
+    expect(() => rampTable([{ id: 1, name: 'x', ramp, steps: ['line', null, null] }])).toThrow(/shadow/);
+    expect(() => rampTable([{ id: 1, name: 'x', ramp, steps: ['line', 'shadow', null] }])).toThrow(/base/);
+  });
+
   test('64 rows hold; a 65th is refused', () => {
     const many = Array.from({ length: 64 }, (_, id) => ({ id, name: `m${id}`, ramp: ['111111', '222222', '333333'] }));
     const t = rampTable(many);
