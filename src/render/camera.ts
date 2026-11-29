@@ -2,6 +2,9 @@
 /** How much taller than the art pixels the body draws in the front shot, from the journey. */
 export const PERSPECTIVE_FIT = 1.02;
 
+/** The ground disc's radius as a share of the body's height, as src/convert/body.ts makes it. */
+const GROUND_RADIUS = 0.42;
+
 export type ShotName = 'front' | 'angle' | 'above';
 
 export type Shot = {
@@ -41,7 +44,12 @@ export function frame(shot: Shot, height: number, pixels: number, width: number,
   // Measured, not derived: the feet stand nearer the camera than its target, and a disc's edge adds about a
   // pixel, so at 1 the standing body came out 2.5% tall (AC15, tests/journeys/camera.test.ts).
   const worldPerPixel = (height * PERSPECTIVE_FIT) / pixels;
-  const target: [number, number, number] = [0, height * 0.5, 0];
+  // Seen from above, the ground's near edge falls below the feet, by the disc's radius (0.42 of the height,
+  // src/convert/body.ts) times the sine of the tilt. Aiming lower by half of that lifts the picture so the ground
+  // stays on the plate (design round 1, F6). It follows the shot's own tilt, not a drag's, so the aim holds still.
+  const shotTilt = (Math.max(0, shot.tilt) * Math.PI) / 180;
+  const lower = (GROUND_RADIUS * height * Math.sin(shotTilt) * 0.5) / Math.cos(shotTilt);
+  const target: [number, number, number] = [0, height * 0.5 - lower, 0];
   const viewHeight = plate * worldPerPixel;
   const distance = shot.mode === 'perspective' ? viewHeight / 2 / Math.tan(((shot.fov / 2) * Math.PI) / 180) : height * 3;
   const dir = [Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)];

@@ -41,14 +41,14 @@ describe('the screen', () => {
       try {
         await ready(page);
         await shoot(page, `screen-${size}`);
-        const names = ['Front', 'Angle', 'Above', 'Stand', 'Arms', 'Crouch', 'Small', 'Medium', 'Big', 'Lines', 'Shadow', 'Tidy', 'Show speed'];
+        const names = ['Front', 'Angle', 'Above', 'Stand', 'Arms', 'Crouch', 'Small', 'Medium', 'Big', 'Lines', 'Shadow', 'Smooth shading', 'Show speed'];
         const boxes = [];
         for (const name of names) {
           const control = page.getByRole(/^(Small|Medium|Big|Front|Angle|Above|Stand|Arms|Crouch)$/.test(name) ? 'radio' : 'checkbox', { name, exact: true });
           await expect(control.isVisible()).resolves.toBe(true);
           boxes.push({ name, box: (await control.locator('xpath=..').boundingBox())! });
         }
-        boxes.push({ name: 'Light', box: (await page.getByRole('slider', { name: 'Light' }).boundingBox())! });
+        boxes.push({ name: 'Light from', box: (await page.getByRole('slider', { name: 'Light from' }).boundingBox())! });
         boxes.push({ name: 'plate', box: (await plate(page).boundingBox())! });
         const overlaps: string[] = [];
         for (let a = 0; a < boxes.length; a++)
@@ -113,7 +113,7 @@ describe('the screen', () => {
       expect(contrast(edge, ground)).toBeGreaterThanOrEqual(3);
       const tick = await page.getByRole('checkbox', { name: 'Lines' }).evaluate((e) => getComputedStyle(e, '::after').borderBottomColor);
       expect(contrast(tick, rgbOf(COMBINATION.accent))).toBeGreaterThanOrEqual(3);
-      const knob = await page.getByRole('slider', { name: 'Light' }).evaluate((e) => getComputedStyle(e).getPropertyValue('--knob-edge').trim());
+      const knob = await page.getByRole('slider', { name: 'Light from' }).evaluate((e) => getComputedStyle(e).getPropertyValue('--knob-edge').trim());
       expect(contrast(rgbOf(knob), ground)).toBeGreaterThanOrEqual(3);
       await page.keyboard.press('Tab');
       const ring = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineColor);
@@ -134,22 +134,75 @@ describe('the screen', () => {
           const a = document.activeElement as HTMLElement;
           // A radio or a tick shows its ring on the word beside it.
           const shown = a.matches('input[type=radio], input[type=checkbox]') ? a.nextElementSibling! : a;
-          return { name: a.getAttribute('aria-label') ?? a.closest('label')?.innerText.trim() ?? a.tagName, ring: getComputedStyle(shown).outlineStyle };
+          const label = (a as HTMLInputElement).labels?.[0] ?? a.closest('label');
+          return { name: a.getAttribute('aria-label') ?? label?.innerText.trim() ?? a.tagName, ring: getComputedStyle(shown).outlineStyle };
         });
         if (info.name === 'BODY') continue; // past the last control, before the first again
         reached.add(info.name);
         expect(info.ring, `focus ring on ${info.name}`).not.toBe('none');
       }
-      for (const name of ['Body. Drag or use the arrow keys to turn.', 'Front', 'Stand', 'Light', 'Big', 'Lines', 'Shadow', 'Tidy', 'Show speed'])
+      for (const name of ['Body. Drag or use the arrow keys to turn.', 'Front', 'Stand', 'Light from', 'Big', 'Lines', 'Shadow', 'Smooth shading', 'Show speed'])
         expect([...reached]).toContain(name);
       // A click gives focus without the ring.
-      await page.getByRole('checkbox', { name: 'Tidy' }).click();
+      await page.getByRole('checkbox', { name: 'Smooth shading' }).click();
       expect(await page.evaluate(() => getComputedStyle(document.activeElement!.nextElementSibling!).outlineStyle)).toBe('none');
       // Space ticks a box, arrows move through a group.
-      await page.getByRole('checkbox', { name: 'Tidy' }).press('Space');
+      await page.getByRole('checkbox', { name: 'Smooth shading' }).press('Space');
       expect((await view(page)).tidy).toBe(true);
       await page.getByRole('radio', { name: 'Front' }).press('ArrowRight');
       expect((await view(page)).shot).toBe('angle');
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
+
+  // Design round 1, F1 (AC17, the sketch): each group's buttons share one row at 360 and 1440, in any system font.
+  // The text is set 10 percent wider than CI's font, so the check does not rest on the font CI happens to have.
+  for (const size of ['phone', 'computer'] as const)
+    test(`each group's buttons share one row on a ${size}, with wider text`, async () => {
+      const { context, page } = await open(browser, served.url, size);
+      try {
+        await ready(page);
+        await page.addStyleTag({ content: '.look { letter-spacing: 0.1em }' });
+        const rows = await page.evaluate(() =>
+          [...document.querySelectorAll('.choice')].map((f) => ({
+            group: f.querySelector('legend')!.textContent,
+            tops: [...f.querySelectorAll('.buttons span')].map((s) => Math.round(s.getBoundingClientRect().top)),
+            clipped: [...f.querySelectorAll('.buttons span')].some((s) => s.scrollWidth > s.clientWidth + 1),
+          })),
+        );
+        for (const r of rows) {
+          expect(new Set(r.tops).size, `${r.group}: rows of buttons`).toBe(1);
+          expect(r.clipped, `${r.group}: a word cut off`).toBe(false);
+        }
+      } finally {
+        await context.close();
+      }
+    }, 60_000);
+
+  // Design round 1, F2: on a phone the Show speed tick is below the plate; ticking it brings the readout into view.
+  test('ticking Show speed on a phone shows the readout', async () => {
+    const { context, page } = await open(browser, served.url, 'phone');
+    try {
+      await ready(page);
+      await page.getByRole('checkbox', { name: 'Show speed' }).click();
+      const readout = page.getByText('Opened in');
+      await readout.waitFor();
+      const box = (await readout.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(sizes.phone.height);
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
+
+  // Design round 1, F5: the tablet's plate is tall enough for the picture at 2 times.
+  test('the tablet draws the picture at 2 times', async () => {
+    const { context, page } = await open(browser, served.url, 'tablet');
+    try {
+      await ready(page);
+      const canvas = (await page.locator('.plate canvas').boundingBox())!;
+      expect(Math.round(canvas.height)).toBe(528);
     } finally {
       await context.close();
     }

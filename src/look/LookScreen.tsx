@@ -137,6 +137,13 @@ export function LookScreen() {
     return () => clearInterval(t);
   }, [showSpeed]);
 
+  // The readout sits on the plate. On a phone the tick is below the fold, so turning it on brings the plate
+  // back into view, or ticking it would seem to do nothing.
+  const flipSpeed = (on: boolean) => {
+    setShowSpeed(on);
+    if (on && box.current && box.current.getBoundingClientRect().top < 0) box.current.scrollIntoView({ block: 'start' });
+  };
+
   const onPlateKey = (e: KeyboardEvent) => {
     const turn = { ArrowLeft: 15, ArrowRight: -15 }[e.key];
     const lift = { ArrowUp: 10, ArrowDown: -10 }[e.key];
@@ -181,16 +188,22 @@ export function LookScreen() {
           )}
           {showSpeed && state.is === 'ready' && (
             <p className="speed">
-              {speed.fps ? `${speed.fps} frames a second` : 'Turn the body to count frames'} · ready in {(speed.load / 1000).toFixed(1)} s · answers in {speed.response} ms
+              <span>{speed.fps ? `Smoothness: ${speed.fps} pictures a second` : 'Turn the body to measure smoothness'}</span>
+              <span>Opened in {(speed.load / 1000).toFixed(1)} seconds</span>
+              <span>Reacts in {(speed.response / 1000).toFixed(2)} seconds</span>
             </p>
           )}
         </div>
         <div className="controls">
           <Choice legend="View" name="shot" options={SHOTS} value={view.shot} onPick={(shot) => change({ shot })} />
           <Choice legend="Pose" name="pose" options={SCREEN_POSES.map((p) => [p, POSE_NAMES[p]!] as const)} value={pose} onPick={(p) => change({}, p)} />
-          <label className="slider">
-            <span>Light</span>
+          <div className="slider">
+            <label htmlFor="light">Light from</label>
+            <output htmlFor="light" aria-hidden="true">
+              {LIGHT_WORDS[view.light]}
+            </output>
             <input
+              id="light"
               type="range"
               min={0}
               max={7}
@@ -200,13 +213,13 @@ export function LookScreen() {
               style={{ '--knob-edge': COMBINATION.ink } as CSSProperties}
               onChange={(e) => change({ light: Number(e.target.value) })}
             />
-          </label>
+          </div>
           <Choice legend="Size" name="size" options={SIZES} value={view.pixels} onPick={(pixels) => change({ pixels })} />
           <div className="ticks">
             <Tick label="Lines" on={view.lines} onFlip={(lines) => change({ lines })} />
             <Tick label="Shadow" on={view.shadow} onFlip={(shadow) => change({ shadow })} />
-            <Tick label="Tidy" on={view.tidy} onFlip={(tidy) => change({ tidy })} />
-            <Tick label="Show speed" on={showSpeed} onFlip={setShowSpeed} />
+            <Tick label="Smooth shading" on={view.tidy} onFlip={(tidy) => change({ tidy })} />
+            <Tick label="Show speed" on={showSpeed} onFlip={flipSpeed} />
           </div>
           <figure className="swatches">
             <figcaption>Combination {COMBINATION_NUMBER}</figcaption>
