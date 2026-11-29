@@ -37,6 +37,7 @@ function goodCharacter(seed: number): Character {
       { id: 'cloth', name: 'Cloth', ramp: ramp(4), steps: { line: 0, shadow: 1, middle: 2, base: 3 } },
     ],
     parts: [{ id: 'coat', kind: 'garment', material: 'cloth', shapes: Array.from({ length: 1 + Math.floor(rnd() * 5) }, shape), covers: [pick(REGIONS)] }],
+    face: { painting: 'face.png', eyeHeight: 0.55, eyeGap: 0.24 },
   };
 }
 
@@ -68,6 +69,12 @@ describe('the character checker (A1)', () => {
     ['a shell off no region', (c) => (c.parts[0]!.shapes = [{ kind: 'shell', region: 'tail', offset: 0, from: 0, to: 1 }]), /lifts off tail, which is not a body region/],
     ['a step past the ramp', (c) => (c.materials[1]!.steps = { line: 0, shadow: 1, base: 9 }), /puts base on step 9/],
     ['a part id taken by a body region', (c) => (c.parts[0]!.id = 'head'), /part id head is already taken/],
+    ['a face painting outside its folder', (c) => (c.face!.painting = '../man/face.png'), /face.painting must be the name of a PNG picture/],
+    ['a face painting that is not a PNG', (c) => (c.face!.painting = 'face.jpg'), /face.painting must be the name of a PNG picture/],
+    ['eyes too high on the head', (c) => (c.face!.eyeHeight = 0.95), /face.eyeHeight must be from 0.3 to 0.8 head heights/],
+    ['an eye height that is not a number', (c) => (c.face!.eyeHeight = 'x' as never), /face.eyeHeight must be from/],
+    ['eyes too far apart', (c) => (c.face!.eyeGap = 0.5), /face.eyeGap must be from 0.15 to 0.4 head heights/],
+    ['a face that is not an object', (c) => (c.face = 'face.png' as never), /face must give painting, eyeHeight and eyeGap/],
   ];
   for (const [what, breakIt, says] of bad)
     test(`a file with ${what} fails, saying so`, () => {

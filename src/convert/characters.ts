@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkCharacter, type Character } from '../model/character';
 import { known } from './body';
+import { decodePng, type Picture } from './png';
 
 export const CHARACTERS = join(import.meta.dir, '../../assets/characters');
 
@@ -20,4 +21,12 @@ export function readCharacter(id: string, dir = CHARACTERS): Character {
   if (!checked.ok) throw new Error(`${file} has problems:\n${checked.failures.map((f) => `- ${f}`).join('\n')}`);
   if (checked.character.id !== id) throw new Error(`${file} says its id is ${checked.character.id}, not ${id}.`);
   return checked.character;
+}
+
+/** A character's face painting from its folder, or undefined when its file has no `face` entry. */
+export function readPainting(ch: Character, dir = CHARACTERS): Picture | undefined {
+  if (!ch.face) return undefined;
+  const file = join(dir, ch.id, ch.face.painting);
+  if (!existsSync(file)) throw new Error(`The ${ch.id}'s file names the face painting ${ch.face.painting}, which is not in ${join(dir, ch.id)}.`);
+  return decodePng(readFileSync(file));
 }

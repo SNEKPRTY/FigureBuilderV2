@@ -1,0 +1,26 @@
+{
+  "id": "face-test",
+  "name": "Face test",
+  "proportions": {
+    "targets": [
+      { "file": "macrodetails_caucasian-male-young.target.gz", "weight": 1 },
+      { "file": "macrodetails_universal-male-young-averagemuscle-averageweight.target.gz", "weight": 1 },
+      { "file": "macrodetails_universal-male-young-averagemuscle-minweight.target.gz", "weight": 0.3 },
+      { "file": "macrodetails_height_male-young-averagemuscle-averageweight-maxheight.target.gz", "weight": 0.4 },
+      { "file": "macrodetails_proportions_male-young-averagemuscle-averageweight-idealproportions.target.gz", "weight": 1 },
+      { "file": "legs_measure-upperleg-height-incr.target.gz", "weight": 0.25 }
+    ],
+    "height": 1
+  },
+  "materials": [
+    { "id": "skin", "name": "Skin", "ramp": ["583126", "885041", "ad6e51", "d58d6b", "fbaa84"] },
+    { "id": "eye-white", "name": "Eye whites", "ramp": ["828b98", "cdd2da", "f5f7fa"] },
+    { "id": "iris", "name": "Irises", "ramp": ["002735", "0b667f", "24aed6"] },
+    { "id": "pupil", "name": "Pupils", "ramp": ["000000", "222323", "434549"] },
+    { "id": "lid", "name": "Lid lines", "ramp": ["2e1026", "49283d", "663659"] },
+    { "id": "brow", "name": "Brows", "ramp": ["31222a", "4a353c", "5e4646"] },
+    { "id": "mouth", "name": "Mouth line", "ramp": ["5e0711", "82211d", "b63c35"] }
+  ],
+  "parts": [],
+  "face": { "painting": "face.png", "eyeHeight": 0.55, "eyeGap": 0.24 }
+}

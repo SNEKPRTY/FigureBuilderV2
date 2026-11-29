@@ -7,7 +7,7 @@ import type { StyleName } from '../model/bands';
 import type { Pose, SkeletonData } from '../model/skeleton';
 import { partId, type Material } from '../model/ramps';
 import type { SplatSet } from '../model/splats';
-import { frame, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
+import { frame, HEAD_PIXELS, headAim, lightDirection, lightOnPlate, SHOTS, type Framing, type ShotName } from './camera';
 import { splatGeometry } from './geometry';
 import { GlCounters } from './glCounters';
 import { LookPass, lookUniforms, styleUniform, type LookUniforms } from './lookPass';
@@ -27,6 +27,7 @@ export type View = {
   ground: boolean;
   debug: keyof typeof DEBUG;
   style: StyleName; // how light picks a ramp step (src/model/bands.ts)
+  zoom?: 'body' | 'head'; // the whole body, or the head close up at HEAD_PIXELS tall (?zoom=head)
 };
 
 export const ART_HEIGHT = 264;
@@ -159,7 +160,9 @@ export class SplatRenderer {
   }
 
   draw(v: View) {
-    const f = (this.framing = frame(SHOTS[v.shot], this.bones.height, v.pixels, this.width, ART_HEIGHT, v.turn, v.lift));
+    const aim = v.zoom === 'head' ? headAim(this.bones) : undefined;
+    const pixels = aim ? HEAD_PIXELS : v.pixels;
+    const f = (this.framing = frame(SHOTS[v.shot], this.bones.height, pixels, this.width, ART_HEIGHT, v.turn, v.lift, aim));
     this.look.aim(f);
     this.look.copyTo(this.view.camera, f);
 

@@ -27,6 +27,11 @@ export type Character = {
   proportions: Proportions;
   materials: CharacterMaterial[];
   parts: CharacterPart[];
+  /**
+   * The face painting, a PNG in the character's folder, seen from the front: its middle row is the eye line and
+   * its eyes are centred a quarter and three quarters across. eyeHeight is the eye line's height above the neck
+   * joint, eyeGap the distance between the eye centres, both in head heights (crown to the neck joint).
+   */
   face?: { painting: string; eyeHeight: number; eyeGap: number };
   springs?: unknown;
 };
@@ -40,6 +45,9 @@ export const BONE_SCALE = [0.8, 1.25] as const;
 export const HEIGHT = [0.85, 1] as const;
 export const MAX_SHAPES = 200;
 export const RAMP_STEPS = [3, 6] as const;
+/** Where a face's eyes may sit, in head heights; MakeHuman's own eyes sit at about 0.56 and 0.24. */
+export const EYE_HEIGHT = [0.3, 0.8] as const;
+export const EYE_GAP = [0.15, 0.4] as const;
 /** The material a bare body is drawn in. */
 export const SKIN = 'skin';
 /** The body regions a shell may lift off: every body part but the ground. */
@@ -132,6 +140,17 @@ export function checkCharacter(file: unknown, known: Known): Checked {
     });
   });
   if (shapes > MAX_SHAPES) fail.push(`The character has ${shapes} shapes; at most ${MAX_SHAPES} are allowed.`);
+
+  const f = c.face;
+  if (f !== undefined) {
+    if (!isObject(f)) fail.push('face must give painting, eyeHeight and eyeGap.');
+    else {
+      if (typeof f.painting !== 'string' || !/^[a-z0-9][a-z0-9-]*\.png$/.test(f.painting))
+        fail.push('face.painting must be the name of a PNG picture in the character\'s folder, such as face.png.');
+      if (!isNumber(f.eyeHeight) || !inRange(f.eyeHeight, EYE_HEIGHT)) fail.push(`face.eyeHeight must be from ${EYE_HEIGHT[0]} to ${EYE_HEIGHT[1]} head heights.`);
+      if (!isNumber(f.eyeGap) || !inRange(f.eyeGap, EYE_GAP)) fail.push(`face.eyeGap must be from ${EYE_GAP[0]} to ${EYE_GAP[1]} head heights.`);
+    }
+  }
 
   return fail.length ? { ok: false, failures: fail } : { ok: true, character: file as Character };
 }
