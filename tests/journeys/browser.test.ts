@@ -32,7 +32,7 @@ afterAll(async () => {
 
 describe('the browser', () => {
   test('opens the built start page', async () => {
-    await expect(page.getByRole('heading', { level: 1 }).textContent()).resolves.toBe('FigureBuilder');
+    await expect(page.getByRole('heading', { level: 1 }).textContent()).resolves.toBe('Look test');
   });
 
   test('gives WebGL2', async () => {
