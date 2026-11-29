@@ -100,4 +100,27 @@ describe('sizes and framing', () => {
         await context.close();
       }
     }, 120_000);
+
+  // AC15 again, off the shots' own angles: a drag or the arrow keys turn and tilt the camera anywhere the screen
+  // allows (lift -60 to 80), and the body keeps its 2 pixels there too (review of 1db53f8: Above, lift -20).
+  test('the body stays inside the plate at any turn and tilt', async () => {
+    let seed = 20261129;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const out: string[] = [];
+    const views: [string, string, number, number][] = [];
+    for (const shot of ['front', 'angle', 'above'])
+      for (const pose of SCREEN_POSES) {
+        for (const lift of [-60, -40, -20, -10, -5, 0, 5, 10, 20, 40, 60, 80]) views.push([shot, pose, 0, lift]);
+        for (const turn of [5, 10, 15, 20, 60, 90, 180, 270, 340, 345, 350, 355]) views.push([shot, pose, turn, 0]);
+      }
+    for (let i = 0; i < 60; i++)
+      views.push([['front', 'angle', 'above'][i % 3]!, SCREEN_POSES[i % SCREEN_POSES.length]!, rand() * 360, rand() * 140 - 60]);
+    for (const [shot, pose, turn, lift] of views) {
+      const s = await shoot(page, { shot, pixels: 220, turn, lift }, pose);
+      const [l, t, r, b] = box(s);
+      if (r < 0 || l < 2 || t < 2 || r > s.w - 3 || b > s.h - 3)
+        out.push(`${pose} ${shot} turn ${turn.toFixed(0)} lift ${lift.toFixed(0)}: box ${l},${t} to ${r},${b} in ${s.w}x${s.h}`);
+    }
+    expect(out).toEqual([]);
+  }, 300_000);
 });

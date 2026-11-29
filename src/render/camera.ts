@@ -46,9 +46,13 @@ export function frame(shot: Shot, height: number, pixels: number, width: number,
   const worldPerPixel = (height * PERSPECTIVE_FIT) / pixels;
   // Seen from above, the ground's near edge falls below the feet, by the disc's radius (0.42 of the height,
   // src/convert/body.ts) times the sine of the tilt. Aiming lower by half of that lifts the picture so the ground
-  // stays on the plate (design round 1, F6). It follows the shot's own tilt, not a drag's, so the aim holds still.
+  // stays on the plate (design round 1, F6). It is made for the shot's own angle, so it fades out over the first
+  // 20 degrees a drag or the arrow keys turn or tilt away: past that the body is aimed at its middle again, which
+  // keeps it inside the plate at every angle (review of 1db53f8: Above, lift -20, the head left the plate).
   const shotTilt = (Math.max(0, shot.tilt) * Math.PI) / 180;
-  const lower = (GROUND_RADIUS * height * Math.sin(shotTilt) * 0.5) / Math.cos(shotTilt);
+  const away = Math.max(Math.abs(tiltDeg - shot.tilt), Math.abs((((turn % 360) + 540) % 360) - 180));
+  const fade = Math.max(0, 1 - away / 20);
+  const lower = ((GROUND_RADIUS * height * Math.sin(shotTilt) * 0.5) / Math.cos(shotTilt)) * fade;
   const target: [number, number, number] = [0, height * 0.5 - lower, 0];
   const viewHeight = plate * worldPerPixel;
   const distance = shot.mode === 'perspective' ? viewHeight / 2 / Math.tan(((shot.fov / 2) * Math.PI) / 180) : height * 3;
